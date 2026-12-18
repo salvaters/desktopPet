@@ -6,7 +6,7 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart'
-import { check, relaunch } from '@tauri-apps/plugin-updater'
+import { check } from '@tauri-apps/plugin-updater'
 import { getVersion } from '@tauri-apps/api/app'
 
 void attachConsole()
@@ -307,7 +307,7 @@ async function checkUpdate() {
       if (window.confirm(t.value.updateConfirm(upd.version))) {
         updateStatus.value = t.value.updateDownloading
         await upd.downloadAndInstall()
-        await relaunch()
+        await invoke('restart_app')
       }
     }
   } catch (e) {

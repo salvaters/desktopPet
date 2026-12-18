@@ -204,6 +204,7 @@ fn main() {
             commands::start_window_drag,
             commands::open_accessibility_settings,
             commands::check_input_permission,
+            commands::restart_app,
             commands::get_config,
             commands::set_config,
             commands::list_models,

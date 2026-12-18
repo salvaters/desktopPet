@@ -47,6 +47,12 @@ pub fn check_input_permission() -> bool {
     }
 }
 
+/// 更新安装后的应用重启（v2 里 relaunch 在 plugin-process，没必要为它多引一个插件）
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
 // ---------- 配置 ----------
 
 #[tauri::command]

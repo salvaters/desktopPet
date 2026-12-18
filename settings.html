@@ -9,26 +9,19 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot-error" style="position:fixed;left:8px;top:8px;right:8px;z-index:99999;color:#ff5252;background:rgba(0,0,0,0.85);font:12px monospace;padding:8px;border-radius:6px;white-space:pre-wrap;display:none"></div>
     <script>
-      // ---- 调试启动器：动态 import 捕获模块图错误（定位后还原为静态 script）----
-      const dbg = document.createElement('div')
-      dbg.style.cssText =
-        'position:fixed;left:8px;top:8px;right:8px;z-index:99999;color:#7CFC00;background:rgba(0,0,0,0.85);font:12px monospace;padding:8px;border-radius:6px;white-space:pre-wrap'
-      dbg.textContent = 'HTML OK, 动态加载模块中…'
-      document.body.appendChild(dbg)
+      // 加载失败时把错误显示在窗口里（正常时该元素不可见）
+      const bootErr = document.getElementById('boot-error')
       window.addEventListener('unhandledrejection', (e) => {
-        dbg.textContent += '\n[rejection] ' + String(e.reason)
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[rejection] ' + String(e.reason)
       })
       window.addEventListener('error', (e) => {
-        dbg.textContent += '\n[error] ' + e.message
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[error] ' + e.message
       })
-      import('/src/settings/main.ts')
-        .then(() => {
-          dbg.textContent += '\n模块加载成功'
-        })
-        .catch((e) => {
-          dbg.textContent += '\n[模块加载失败] ' + (e && e.message ? e.message : String(e))
-        })
     </script>
+    <script type="module" src="/src/settings/main.ts"></script>
   </body>
 </html>
