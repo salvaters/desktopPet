@@ -58,9 +58,9 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/OWNER/REPO/releases/latest/download/latest.json",
-        "https://gh-proxy.com/https://github.com/OWNER/REPO/releases/latest/download/latest.json",
-        "https://ghproxy.net/https://github.com/OWNER/REPO/releases/latest/download/latest.json"
+        "https://github.com/salvaters/desktopPet/releases/latest/download/latest.json",
+        "https://gh-proxy.com/https://github.com/salvaters/desktopPet/releases/latest/download/latest.json",
+        "https://ghproxy.net/https://github.com/salvaters/desktopPet/releases/latest/download/latest.json"
       ],
       "pubkey": "REPLACE_WITH_RELEASE_PUBKEY"
     }

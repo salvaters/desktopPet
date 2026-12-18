@@ -5,7 +5,7 @@
 ## 前置条件（一次性）
 
 1. **GitHub 仓库**：把本项目推到一个 GitHub 仓库，然后全局替换两处占位符：
-   - `src-tauri/tauri.conf.json` → `plugins.updater.endpoints` 里的 `OWNER/REPO`
+   - `src-tauri/tauri.conf.json` → `plugins.updater.endpoints` 里的 `salvaters/desktopPet`
    - （CI 自动用 `${{ github.repository }}`，无需改 workflow）
 2. **签名密钥**（更新包签名，Minisign 格式）：
    ```bash
