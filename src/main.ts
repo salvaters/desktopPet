@@ -531,13 +531,19 @@ app.ticker.add(() => {
 
 // ---------- 布局 ----------
 
+/** 模型默认渲染尺寸：窗口高度的占比（配合宽度钳制，保证完整显示不裁边） */
+const FIT_RATIO = 0.66
+
 function fit(): void {
   const m = model
   if (!m) return
   m.scale.set(1)
   const naturalH = m.height
-  // 默认大小：按窗口高度自适应，不提供缩放设置
-  const s = (window.innerHeight * 0.94) / naturalH
+  const naturalW = m.width
+  const s = Math.min(
+    (window.innerHeight * FIT_RATIO) / naturalH,
+    (window.innerWidth * 0.98) / naturalW,
+  )
   m.scale.set(s)
   m.anchor.set(0.5, 1)
   m.x = window.innerWidth / 2
