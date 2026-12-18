@@ -51,8 +51,9 @@ mod platform {
         since < super::TYPING_WINDOW_SECS
     }
 
-    pub fn left_button_down() -> bool {
-        unsafe { CGEventSourceButtonState(HID_SYSTEM, 0) }
+    /// button: 0 = 左键, 1 = 右键
+    pub fn button_down(button: u32) -> bool {
+        unsafe { CGEventSourceButtonState(HID_SYSTEM, button) }
     }
 
     /// 返回逻辑坐标（点），与 Tauri 的逻辑像素体系一致
@@ -192,8 +193,13 @@ mod platform {
         false // Windows 用边沿检测，见 scan_keys
     }
 
-    pub fn left_button_down() -> bool {
-        let state = unsafe { GetAsyncKeyState(0x01) }; // VK_LBUTTON
+    /// button: 0 = 左键, 1 = 右键
+    pub fn button_down(button: u32) -> bool {
+        let vk = match button {
+            0 => 0x01, // VK_LBUTTON
+            _ => 0x02, // VK_RBUTTON
+        };
+        let state = unsafe { GetAsyncKeyState(vk) };
         (state & 0x8000u16 as i16) != 0
     }
 
@@ -327,6 +333,7 @@ pub fn spawn(app: AppHandle) {
         let mut last_mouse_emit = Instant::now() - Duration::from_secs(1);
         let mut last_key_emit = Instant::now() - KEY_EVERY;
         let mut was_left_down = false;
+        let mut was_right_down = false;
 
         loop {
             tick = tick.wrapping_add(1);
@@ -358,11 +365,16 @@ pub fn spawn(app: AppHandle) {
                 emit_mouse(&app, x, y);
             }
 
-            // ---- 左键按下/释放（边沿检测）----
-            let down = platform::left_button_down();
-            if down != was_left_down {
-                was_left_down = down;
-                let _ = app.emit("pet:mouse-btn", json!({ "pressed": down, "button": "Left" }));
+            // ---- 左/右键按下/释放（边沿检测；右键供 BongoCat 模型鼠标手参数用）----
+            let left = platform::button_down(0);
+            if left != was_left_down {
+                was_left_down = left;
+                let _ = app.emit("pet:mouse-btn", json!({ "pressed": left, "button": "Left" }));
+            }
+            let right = platform::button_down(1);
+            if right != was_right_down {
+                was_right_down = right;
+                let _ = app.emit("pet:mouse-btn", json!({ "pressed": right, "button": "Right" }));
             }
 
             std::thread::sleep(POLL_TICK);

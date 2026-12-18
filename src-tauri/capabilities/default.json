@@ -1,7 +1,10 @@
 {
   "identifier": "default",
   "description": "宠物/设置窗口能力：默认核心权限 + 拖拽窗口 + 切换鼠标穿透 + 导入文件对话框",
-  "windows": ["pet", "settings"],
+  "windows": [
+    "pet",
+    "settings"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
@@ -9,6 +12,7 @@
     "dialog:default",
     "autostart:default",
     "log:default",
-    "updater:default"
+    "updater:default",
+    "core:window:allow-current-monitor"
   ]
 }

@@ -3,7 +3,7 @@ import * as PIXI from 'pixi.js'
 import { Cubism4ModelSettings, Live2DModel, MotionPriority } from 'pixi-live2d-display/cubism4'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { StateMachine, HoverHide, type AppInfo } from './state'
 
@@ -263,6 +263,7 @@ async function syncWindowGeometry(): Promise<void> {
 
 petWindow.onMoved(() => {
   void syncWindowGeometry()
+  void refreshMonitor()
 })
 petWindow.onScaleChanged(() => {
   void syncWindowGeometry()
@@ -376,8 +377,33 @@ async function loadModel(id: string): Promise<void> {
 
 // ---------- 输入事件（来自 Rust 全局轮询，坐标已归一化为逻辑像素） ----------
 
+// 全局鼠标状态（供 BongoCat 参数模型的鼠标手：ParamMouseX/Y + 左右键）
+const cursorGlobal = { x: 0, y: 0 }
+const mouseBtn = { left: false, right: false }
+let monitorRect = { x: 0, y: 0, w: 1920, h: 1080 }
+/** 平滑后的指针值 [-1,1]（BongoCat 约定：左/上 = +1，右/下 = -1） */
+const pointer = { x: 0, y: 0, inited: false }
+
+async function refreshMonitor(): Promise<void> {
+  try {
+    const mon = await currentMonitor()
+    if (!mon) return
+    const sf = mon.scaleFactor || 1
+    monitorRect = {
+      x: mon.position.x / sf,
+      y: mon.position.y / sf,
+      w: mon.size.width / sf,
+      h: mon.size.height / sf,
+    }
+  } catch {
+    // 保持默认值
+  }
+}
+
 function onMouseMove(x: number, y: number): void {
   sm.onActivity()
+  cursorGlobal.x = x
+  cursorGlobal.y = y
   const m = model
   if (!m) return
   const lx = x - winLogical.x
@@ -400,6 +426,8 @@ function onMouseMove(x: number, y: number): void {
 
 function onMouseBtn(pressedDown: boolean, button: string): void {
   sm.onActivity()
+  if (button === 'Left') mouseBtn.left = pressedDown
+  else if (button === 'Right') mouseBtn.right = pressedDown
   if (button !== 'Left' || !cursorLocal) return
   const now = Date.now()
   if (pressedDown) {
@@ -525,6 +553,11 @@ setInterval(() => {
 // 每帧：悬停隐藏推进 + 爪参数写入（evaluate 顺序契约：在模型自身 update 前写入输入意图，
 // motion/breath 不触碰 CatParam* 参数，不会被覆盖）+ 键帽淡出
 let cursorInside = false // 由 onMouseMove 更新，ticker 里持续喂给 hover（鼠标静止时也要计时）
+let lastTickAt = Date.now()
+
+function clamp1(v: number): number {
+  return Math.max(-1, Math.min(1, v))
+}
 app.ticker.add(() => {
   const m = model
   if (!m) return
@@ -542,7 +575,26 @@ app.ticker.add(() => {
     const sleeping = sm.state === 'sleeping'
     core?.setParameterValueById('CatParamLeftHandDown', !sleeping && now < paw.leftUntil ? 1 : 0)
     core?.setParameterValueById('CatParamRightHandDown', !sleeping && now < paw.rightUntil ? 1 : 0)
+
+    // 鼠标手跟随全局指针（BongoCat 归一化：左/上 = +1，右/下 = -1），带阻尼平滑
+    const nx = clamp1(1 - 2 * ((cursorGlobal.x - monitorRect.x) / monitorRect.w))
+    const ny = clamp1(1 - 2 * ((cursorGlobal.y - monitorRect.y) / monitorRect.h))
+    if (!pointer.inited) {
+      pointer.x = nx
+      pointer.y = ny
+      pointer.inited = true
+    } else {
+      const dt = Math.min(100, now - lastTickAt)
+      const k = 1 - Math.pow(0.75, dt / 16.67) // 60fps 时每帧 25% 收敛
+      pointer.x += (nx - pointer.x) * k
+      pointer.y += (ny - pointer.y) * k
+    }
+    core?.setParameterValueById('ParamMouseX', pointer.x)
+    core?.setParameterValueById('ParamMouseY', pointer.y)
+    core?.setParameterValueById('ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
+    core?.setParameterValueById('ParamMouseRightDown', mouseBtn.right ? 1 : 0)
   }
+  lastTickAt = now
   // 键覆盖层：抬起后 150ms 淡出移除
   for (const [key, o] of activeOverlays) {
     if (o.releasedAt === null) continue
@@ -634,6 +686,7 @@ window.addEventListener('unhandledrejection', (e) =>
 
 async function boot(): Promise<void> {
   await syncWindowGeometry()
+  await refreshMonitor()
   try {
     cfg = await invoke<AppConfig>('get_config')
   } catch (e) {
