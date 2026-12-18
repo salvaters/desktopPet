@@ -20,7 +20,6 @@ interface AppConfig {
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
-  inputSourceEnabled: boolean
   pomodoroWorkMin: number
   pomodoroBreakMin: number
   language: string
@@ -46,7 +45,6 @@ let cfg: AppConfig = {
   hoverHide: false,
   hoverHideDelaySecs: 10,
   holdModifier: 'ShiftLeft',
-  inputSourceEnabled: false,
   pomodoroWorkMin: 25,
   pomodoroBreakMin: 5,
   language: 'zh-CN',
@@ -421,37 +419,25 @@ listen<string>('pet:model-changed', ({ payload }) => {
 listen<AppConfig>('pet:config-changed', ({ payload }) => {
   cfg = payload
   fit() // 缩放等立即生效
-  refreshHud()
 })
 
-// ---------- HUD 徽章（输入法 + 番茄钟） ----------
+// ---------- HUD 徽章（番茄钟 + 插件通知） ----------
 
 const hudEl = document.createElement('div')
 hudEl.style.cssText =
   'position:fixed;left:6px;right:6px;top:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:500;font:11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
 const pillCss =
   'background:rgba(20,20,24,0.72);color:#fff;padding:2px 8px;border-radius:999px;display:none'
-const imeBadge = document.createElement('div')
-imeBadge.style.cssText = pillCss
 const pomoBadge = document.createElement('div')
 pomoBadge.style.cssText = pillCss
 const pluginBadge = document.createElement('div')
 pluginBadge.style.cssText = pillCss + 'color:#ffd166'
-hudEl.append(imeBadge, pluginBadge, pomoBadge)
+hudEl.append(pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
-
-function refreshHud(): void {
-  imeBadge.style.display = cfg.inputSourceEnabled && imeBadge.textContent ? 'block' : 'none'
-}
 
 function fmtSecs(s: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
-
-listen<{ name: string }>('pet:input-source', ({ payload }) => {
-  imeBadge.textContent = payload.name
-  refreshHud()
-})
 
 listen<{ phase: string; remaining?: number }>('pet:pomodoro', ({ payload }) => {
   if (payload.phase === 'idle' || payload.remaining === undefined) {

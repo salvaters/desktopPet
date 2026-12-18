@@ -35,7 +35,7 @@ pub struct AppConfig {
     /// 按键音效
     pub sound_enabled: bool,
     pub sound_volume: f64,
-    /// 输入法状态徽章
+    /// [已废弃] 保留字段以兼容旧配置文件；输入法徽章功能已移除
     pub input_source_enabled: bool,
     /// 番茄钟参数（分钟）
     pub pomodoro_work_min: u32,

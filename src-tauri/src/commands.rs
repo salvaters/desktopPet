@@ -88,7 +88,6 @@ pub struct ConfigPatch {
     pub hold_modifier: Option<String>,
     pub sound_enabled: Option<bool>,
     pub sound_volume: Option<f64>,
-    pub input_source_enabled: Option<bool>,
     pub pomodoro_work_min: Option<u32>,
     pub pomodoro_break_min: Option<u32>,
     pub language: Option<String>,
@@ -122,9 +121,6 @@ pub fn set_config(
         }
         if let Some(v) = patch.sound_volume {
             c.sound_volume = v.clamp(0.0, 1.0);
-        }
-        if let Some(v) = patch.input_source_enabled {
-            c.input_source_enabled = v;
         }
         if let Some(v) = patch.pomodoro_work_min {
             c.pomodoro_work_min = v.clamp(1, 120);

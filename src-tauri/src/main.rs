@@ -5,7 +5,6 @@ mod commands;
 mod config;
 mod gamepad;
 mod input;
-mod input_source;
 mod models;
 mod overlay;
 mod plugin;
@@ -108,9 +107,8 @@ fn main() {
             sound::set_enabled(handle, active_cfg.sound_enabled);
             sound::set_volume(handle, active_cfg.sound_volume);
 
-            // ---- 番茄钟 + 输入法状态 + 插件宿主 ----
+            // ---- 番茄钟 + 插件宿主 ----
             pomodoro::init(handle);
-            input_source::spawn(handle.clone());
             plugin::init(handle);
 
             // mac 单实例：监听已有实例发来的唤起消息

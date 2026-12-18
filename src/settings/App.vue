@@ -48,7 +48,6 @@ const MESSAGES = {
     volume: (v: number) => `音量（${Math.round(v * 100)}%）`,
     autoStart: '开机自启',
     autoStartFail: '开机自启设置失败：',
-    imeBadge: '输入法徽章（宠物窗口左上角）',
     pomoSection: '番茄钟',
     workMin: '专注时长（分钟）',
     breakMin: '休息时长（分钟）',
@@ -108,7 +107,6 @@ const MESSAGES = {
     volume: (v: number) => `Volume (${Math.round(v * 100)}%)`,
     autoStart: 'Launch at login',
     autoStartFail: 'Failed to set auto-start: ',
-    imeBadge: 'Input source badge (top-left of pet)',
     pomoSection: 'Pomodoro',
     workMin: 'Focus length (min)',
     breakMin: 'Break length (min)',
@@ -157,7 +155,6 @@ interface AppConfig {
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
-  inputSourceEnabled: boolean
   pomodoroWorkMin: number
   pomodoroBreakMin: number
   language: string
@@ -469,14 +466,6 @@ onMounted(() => {
           type="checkbox"
           :checked="autoStart"
           @change="toggleAutoStart(($event.target as HTMLInputElement).checked)"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.imeBadge }}</label>
-        <input
-          type="checkbox"
-          :checked="config.inputSourceEnabled"
-          @change="patch({ inputSourceEnabled: ($event.target as HTMLInputElement).checked })"
         />
       </div>
 
