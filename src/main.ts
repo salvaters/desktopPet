@@ -418,8 +418,9 @@ function onMouseMove(x: number, y: number): void {
     !cfg.clickThrough || ((inside || modifierActive()) && !hover.hidden)
   setIgnore(!interactive)
 
-  // 眼神/头部跟随附近的光标（即使在窗口外）
-  if (Math.abs(lx) < window.innerWidth * 3 && Math.abs(ly) < window.innerHeight * 3) {
+  // motion 驱动模型（Hiyori 等）用库内建的 focus 跟随附近光标；
+  // 参数驱动模型在 ticker 里用全屏归一化指针直接写角度参数（见下方）
+  if (!currentParamDriven && Math.abs(lx) < window.innerWidth * 3 && Math.abs(ly) < window.innerHeight * 3) {
     m.focus(lx, ly)
   }
 }
@@ -555,6 +556,7 @@ setInterval(() => {
 let cursorInside = false // 由 onMouseMove 更新，ticker 里持续喂给 hover（鼠标静止时也要计时）
 let lastTickAt = Date.now()
 
+const HEAD_FOLLOW_GAIN = 1.5 // 头部跟随增益：放大偏转幅度，约 2/3 屏处走满量程
 function clamp1(v: number): number {
   return Math.max(-1, Math.min(1, v))
 }
@@ -618,6 +620,15 @@ app.ticker.add(() => {
       setNormalizedParam(core, 'ParamMouseY', pointer.y)
       setNormalizedParam(core, 'ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
       setNormalizedParam(core, 'ParamMouseRightDown', mouseBtn.right ? 1 : 0)
+
+      // 头部/眼睛跟随全屏指针（BongoCat 同款思路 + 增益放大偏转幅度）
+      const hx = clamp1(pointer.x * HEAD_FOLLOW_GAIN)
+      const hy = clamp1(pointer.y * HEAD_FOLLOW_GAIN)
+      setNormalizedParam(core, 'ParamAngleX', hx)
+      setNormalizedParam(core, 'ParamAngleY', hy)
+      setNormalizedParam(core, 'ParamAngleZ', -hx * hy)
+      setNormalizedParam(core, 'ParamEyeBallX', hx)
+      setNormalizedParam(core, 'ParamEyeBallY', hy)
     }
   }
   lastTickAt = now
