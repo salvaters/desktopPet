@@ -556,7 +556,7 @@ setInterval(() => {
 let cursorInside = false // 由 onMouseMove 更新，ticker 里持续喂给 hover（鼠标静止时也要计时）
 let lastTickAt = Date.now()
 
-const HEAD_FOLLOW_GAIN = 1.5 // 头部跟随增益：放大偏转幅度，约 2/3 屏处走满量程
+const HEAD_FOLLOW_GAIN = 3 // 头部跟随增益：放大偏转幅度，约 1/3 屏处走满量程
 function clamp1(v: number): number {
   return Math.max(-1, Math.min(1, v))
 }
@@ -622,7 +622,8 @@ app.ticker.add(() => {
       setNormalizedParam(core, 'ParamMouseRightDown', mouseBtn.right ? 1 : 0)
 
       // 头部/眼睛跟随全屏指针（BongoCat 同款思路 + 增益放大偏转幅度）
-      const hx = clamp1(pointer.x * HEAD_FOLLOW_GAIN)
+      // 该素材头部 X 方向与归一化约定相反（+ 值头往左看），取反
+      const hx = clamp1(-pointer.x * HEAD_FOLLOW_GAIN)
       const hy = clamp1(pointer.y * HEAD_FOLLOW_GAIN)
       setNormalizedParam(core, 'ParamAngleX', hx)
       setNormalizedParam(core, 'ParamAngleY', hy)
