@@ -74,59 +74,67 @@ let press: { x: number; y: number; t: number; part: string | null } | null = nul
 let ignoreCursor = false // 当前原生层的穿透状态
 let loadSeq = 0 // 模型加载序号（防并发切换的旧结果覆盖新模型）
 
-// ---------- M6：参数驱动爪动画 + 键帽贴图层 ----------
+// ---------- 参数驱动爪动画 + 键覆盖贴图层（BongoCat 模型） ----------
 
 let currentParamDriven = false
 let currentDirUrl = ''
-let keycapLayer: PIXI.Container | null = null
-const PAW_HOLD_MS = 180 // 一次按键对应爪子按下时长
-const paw = { leftUntil: 0, rightUntil: 0 }
+let overlayLayer: PIXI.Container | null = null
+const PAW_HOLD_MS = 180 // 非参数驱动模型的 motion 节奏用；参数驱动由键图跟随按压
+const paw = { leftUntil: 0, rightUntil: 0 } // 参数驱动爪参数按下时长（与键图同步）
 
-/** Web code → 键盘物理分区（左/右手） */
-function pawSide(code: string): 'left' | 'right' | 'both' | null {
-  if (code === 'Space') return 'both'
+/**
+ * Web code → 爪/键图目录。BongoCat 约定：
+ * 主键盘区所有键（字母/数字/修饰键/功能键/空格…）→ left-keys（左手爪）；
+ * 方向键簇 → right-keys（右手爪）。
+ */
+function handSide(code: string): 'left' | 'right' | null {
   if (code === 'PadLeft') return 'left'
   if (code === 'PadRight') return 'right'
-  const left = [
-    'Escape', 'Backquote', 'Tab', 'CapsLock', 'IntlBackslash',
-    'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
-    'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
-    'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG',
-    'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB',
-    'ShiftLeft', 'ControlLeft', 'MetaLeft', 'AltLeft',
-    'F1', 'F2', 'F3', 'F4', 'F5', 'F6',
-  ]
-  if (left.includes(code)) return 'left'
-  // 其余常见键归右手；未识别的（媒体键等）忽略
-  const right = [
-    'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0',
-    'Minus', 'Equal', 'Backspace',
-    'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP',
-    'BracketLeft', 'BracketRight', 'Backslash',
-    'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Enter',
-    'KeyN', 'KeyM', 'Comma', 'Period', 'Slash',
-    'ShiftRight', 'ControlRight', 'MetaRight', 'AltRight',
-    'Insert', 'Delete', 'PageUp', 'PageDown', 'End', 'Home',
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'Numpad0', 'Numpad1',
-  ]
-  if (right.includes(code)) return 'right'
+  if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
+    return 'right'
+  }
+  if (/^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-2])|Numpad[0-9])$/.test(code)) return 'left'
+  if (
+    [
+      'Escape', 'Backquote', 'Tab', 'CapsLock', 'IntlBackslash', 'Minus', 'Equal',
+      'Backspace', 'BracketLeft', 'BracketRight', 'Backslash', 'Semicolon', 'Quote',
+      'Enter', 'Comma', 'Period', 'Slash', 'Space', 'Insert', 'Delete', 'Home',
+      'End', 'PageUp', 'PageDown',
+      'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+      'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight',
+    ].includes(code)
+  ) {
+    return 'left'
+  }
   return null
 }
 
-/** BongoCat 键帽资源命名兼容：精确 → 去左右后缀 → 别名 */
-const KEY_ALIAS: Record<string, string[]> = {
-  ControlLeft: ['Control'], ControlRight: ['Control'],
-  AltLeft: ['Alt', 'Option'], AltRight: ['Alt', 'Option'],
-  MetaLeft: ['Command', 'Win', 'Meta'], MetaRight: ['Command', 'Win', 'Meta'],
-  ShiftLeft: ['Shift'], ShiftRight: ['Shift'],
-  Enter: ['Enter', 'Return'], Escape: ['Esc', 'Escape'],
-  Backquote: ['Backquote', 'Grave'],
+/** Web code → 模型键图文件名候选（按优先级，兼容 BongoCat 资源命名表） */
+const KEY_NAME_ALIASES: Record<string, string[]> = {
+  Digit1: ['Num1', 'Digit1'], Digit2: ['Num2', 'Digit2'], Digit3: ['Num3', 'Digit3'],
+  Digit4: ['Num4', 'Digit4'], Digit5: ['Num5', 'Digit5'], Digit6: ['Num6', 'Digit6'],
+  Digit7: ['Num7', 'Digit7'], Digit8: ['Num8', 'Digit8'], Digit9: ['Num9', 'Digit9'],
+  Digit0: ['Num0', 'Digit0'],
+  BracketLeft: ['LeftBracket', 'BracketLeft'], BracketRight: ['RightBracket', 'BracketRight'],
+  Backslash: ['BackSlash', 'Backslash'], Period: ['Dot', 'Period'],
+  Backquote: ['BackQuote', 'Backquote', 'Grave'],
+  Semicolon: ['SemiColon', 'Semicolon'],
+  Enter: ['Enter', 'Return'], Escape: ['Escape', 'Esc'],
+  ArrowUp: ['UpArrow'], ArrowDown: ['DownArrow'], ArrowLeft: ['LeftArrow'], ArrowRight: ['RightArrow'],
+  ShiftLeft: ['ShiftLeft', 'Shift'], ShiftRight: ['ShiftRight', 'Shift'],
+  ControlLeft: ['ControlLeft', 'Control'], ControlRight: ['ControlRight', 'Control'],
+  AltLeft: ['AltLeft', 'Alt'], AltRight: ['AltRight', 'AltGr', 'Alt'],
+  MetaLeft: ['MetaLeft', 'Meta', 'Command', 'Win'], MetaRight: ['MetaRight', 'Meta', 'Command', 'Win'],
 }
 
-function keycapCandidates(code: string): string[] {
+function keyNames(code: string): string[] {
+  const alias = KEY_NAME_ALIASES[code]
+  if (alias) return alias
+  if (/^Numpad[0-9]$/.test(code)) {
+    return [`Kp${code.slice(-1)}`, code]
+  }
   const stripped = code.replace(/(Left|Right)$/, '')
-  return [...new Set([code, stripped, ...(KEY_ALIAS[code] ?? [])])]
+  return [...new Set([code, stripped])]
 }
 
 const keycapTexCache = new Map<string, Promise<PIXI.Texture | null>>()
@@ -137,7 +145,7 @@ function keycapTex(code: string, side: 'left' | 'right'): Promise<PIXI.Texture |
   if (p) return p
   p = (async () => {
     if (!currentDirUrl) return null
-    for (const name of keycapCandidates(code)) {
+    for (const name of keyNames(code)) {
       const url = `${currentDirUrl}resources/${side}-keys/${encodeURIComponent(name)}.png`
       try {
         return await PIXI.Texture.fromURL(url)
@@ -151,11 +159,21 @@ function keycapTex(code: string, side: 'left' | 'right'): Promise<PIXI.Texture |
   return p
 }
 
-interface KeycapSprite {
+/**
+ * 键图是整帧画布尺寸（1400×1400）的透明贴图：键气泡 + 按在键盘上的手都画在
+ * 画面里的正确位置。所以必须与模型同变换叠加（不能缩放/挪位）。
+ */
+interface ActiveOverlay {
   sp: PIXI.Sprite
-  bornAt: number
+  releasedAt: number | null
 }
-const activeKeycaps: KeycapSprite[] = []
+const activeOverlays = new Map<string, ActiveOverlay>()
+
+function alignOverlay(sp: PIXI.Sprite, m: Live2DModel): void {
+  sp.anchor.set(m.anchor.x, m.anchor.y)
+  sp.scale.set(m.scale.x, m.scale.y)
+  sp.position.set(m.x, m.y)
+}
 
 // ---------- M7：修饰键跟踪 + 悬停隐藏 ----------
 
@@ -186,32 +204,53 @@ function onKey(code: string, down: boolean): void {
     // 逃逸键按下时强制恢复可见可交互
     if (modifierActive()) hover.forceVisible(Date.now())
   }
-  if (!down) return
-  sm.onKey()
-  if (!currentParamDriven && sm.consumeTypingMotion()) playMotion('TapBody')
 
-  const side = pawSide(code)
-  if (side === 'left' || side === 'both') paw.leftUntil = Date.now() + PAW_HOLD_MS
-  if (side === 'right' || side === 'both') paw.rightUntil = Date.now() + PAW_HOLD_MS
+  if (down) {
+    sm.onKey()
+    if (!currentParamDriven && sm.consumeTypingMotion()) playMotion('TapBody')
+  }
 
-  if (!side || !currentParamDriven || !keycapLayer) return
-  void (async () => {
-    const tex = await keycapTex(code, side === 'both' ? 'right' : side)
-    const m = model
-    if (!tex || !keycapLayer || !m) return
-    const sp = new PIXI.Sprite(tex)
-    sp.scale.set(m.scale.x * 0.35)
-    sp.anchor.set(0.5, 1)
-    const zone = side === 'left' ? -0.16 : 0.16
-    sp.x = m.x + m.width * zone
-    sp.y = m.y - m.height * 0.1
-    keycapLayer.addChild(sp)
-    activeKeycaps.push({ sp, bornAt: Date.now() })
-    if (activeKeycaps.length > 6) {
-      const old = activeKeycaps.shift()
-      old?.sp.destroy()
+  const side = handSide(code)
+  if (!side) return
+
+  // motion 驱动模型（Hiyori 等）：仅更新节奏
+  if (!currentParamDriven) {
+    if (down) {
+      const until = Date.now() + PAW_HOLD_MS
+      if (side === 'left') paw.leftUntil = until
+      else paw.rightUntil = until
     }
-  })()
+    return
+  }
+
+  if (!overlayLayer) return
+  const key = `${side}:${code}`
+
+  if (down) {
+    const existing = activeOverlays.get(key)
+    if (existing) {
+      existing.releasedAt = null
+      return
+    }
+    void (async () => {
+      const tex = await keycapTex(code, side)
+      const m = model
+      if (!tex || !overlayLayer || !m) return
+      const sp = new PIXI.Sprite(tex)
+      alignOverlay(sp, m)
+      overlayLayer.addChild(sp)
+      const prev = activeOverlays.get(key)
+      if (prev) prev.sp.destroy()
+      activeOverlays.set(key, { sp, releasedAt: null })
+    })()
+    return
+  }
+
+  // 抬起：短暂淡出后移除
+  const existing = activeOverlays.get(key)
+  if (existing && existing.releasedAt === null) {
+    existing.releasedAt = Date.now()
+  }
 }
 
 // ---------- 窗口几何 ----------
@@ -321,8 +360,9 @@ async function loadModel(id: string): Promise<void> {
     currentDirUrl = dirUrl
     petRoot.addChild(model)
     // 键帽层放模型之上
-    if (!keycapLayer) keycapLayer = new PIXI.Container()
-    petRoot.addChild(keycapLayer)
+    clearOverlays()
+    if (!overlayLayer) overlayLayer = new PIXI.Container()
+    petRoot.addChild(overlayLayer)
     fit()
     console.log('[pet] model loaded:', info.id, 'parameterDriven =', info.parameterDriven)
     old?.destroy({ children: true, texture: true, baseTexture: true })
@@ -503,17 +543,23 @@ app.ticker.add(() => {
     core?.setParameterValueById('CatParamLeftHandDown', !sleeping && now < paw.leftUntil ? 1 : 0)
     core?.setParameterValueById('CatParamRightHandDown', !sleeping && now < paw.rightUntil ? 1 : 0)
   }
-  for (let i = activeKeycaps.length - 1; i >= 0; i--) {
-    const k = activeKeycaps[i]
-    const age = now - k.bornAt
-    if (age > 900) {
-      k.sp.destroy()
-      activeKeycaps.splice(i, 1)
-      continue
+  // 键覆盖层：抬起后 150ms 淡出移除
+  for (const [key, o] of activeOverlays) {
+    if (o.releasedAt === null) continue
+    const age = now - o.releasedAt
+    if (age > 150) {
+      o.sp.destroy()
+      activeOverlays.delete(key)
+    } else {
+      o.sp.alpha = 1 - age / 150
     }
-    if (age > 600) k.sp.alpha = 1 - (age - 600) / 300
   }
 })
+
+function clearOverlays(): void {
+  for (const o of activeOverlays.values()) o.sp.destroy()
+  activeOverlays.clear()
+}
 
 // ---------- 布局 ----------
 
@@ -533,6 +579,7 @@ function layout(): void {
   m.anchor.set(0.5, 1)
   m.x = window.innerWidth / 2
   m.y = window.innerHeight - WINDOW_PAD_BOTTOM
+  for (const o of activeOverlays.values()) alignOverlay(o.sp, m)
 }
 
 function fit(): void {
