@@ -500,7 +500,7 @@ const pillCss =
 const pomoBadge = document.createElement('div')
 pomoBadge.style.cssText = pillCss
 const pluginBadge = document.createElement('div')
-pluginBadge.style.cssText = pillCss + 'color:#ffd166'
+pluginBadge.style.cssText = pillCss + ';color:#ffd166'
 hudEl.append(pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
 
