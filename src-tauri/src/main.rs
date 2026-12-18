@@ -1,0 +1,236 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod activity;
+mod commands;
+mod config;
+mod gamepad;
+mod input;
+mod input_source;
+mod models;
+mod overlay;
+mod plugin;
+mod pomodoro;
+mod sound;
+
+use std::sync::{Mutex, OnceLock};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{TrayIcon, TrayIconBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+/// mac 单实例守卫：绑定成功 = 首个实例；失败 = 已有实例在跑
+#[cfg(target_os = "macos")]
+static MAC_GUARD: OnceLock<std::net::TcpListener> = OnceLock::new();
+
+#[cfg(target_os = "macos")]
+fn mac_single_instance_guard() {
+    const GUARD_PORT: u16 = 56923;
+    match std::net::TcpListener::bind(("127.0.0.1", GUARD_PORT)) {
+        Ok(l) => {
+            let _ = MAC_GUARD.set(l);
+        }
+        Err(_) => {
+            use std::io::Write;
+            if let Ok(mut s) = std::net::TcpStream::connect(("127.0.0.1", GUARD_PORT)) {
+                let _ = s.write_all(b"show\n");
+            }
+            std::process::exit(0);
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_single_instance_guard() {}
+
+/// 托盘图标句柄（语言切换时用 set_menu 换菜单文案）
+struct TrayState(Mutex<Option<TrayIcon>>);
+
+fn build_menu(app: &AppHandle, lang: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let (s_settings, s_show, s_hide, s_quit) = if lang == "en-US" {
+        ("Settings…", "Show Pet", "Hide Pet", "Quit")
+    } else {
+        ("设置…", "显示宠物", "隐藏宠物", "退出")
+    };
+    let settings_i = MenuItem::with_id(app, "settings", s_settings, true, None::<&str>)?;
+    let show_i = MenuItem::with_id(app, "show", s_show, true, None::<&str>)?;
+    let hide_i = MenuItem::with_id(app, "hide", s_hide, true, None::<&str>)?;
+    let quit_i = MenuItem::with_id(app, "quit", s_quit, true, None::<&str>)?;
+    Menu::with_items(app, &[&settings_i, &show_i, &hide_i, &quit_i])
+}
+
+fn open_settings(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
+        .title("桌宠设置")
+        .inner_size(880.0, 640.0)
+        .min_inner_size(720.0, 520.0)
+        .center()
+        .resizable(true)
+        .build();
+}
+
+fn main() {
+    mac_single_instance_guard();
+
+    tauri::Builder::default()
+        // 单实例必须是第一个注册的插件（二次启动回调到已有实例）
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            open_settings(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![]),
+        ))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
+        .setup(|app| {
+            // macOS: 不显示 Dock 图标（菜单栏应用形态）
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            let handle = app.handle();
+
+            // ---- 配置存储 ----
+            let store = config::Store::load(handle)?;
+            let active_cfg = store.get();
+            app.manage(store);
+
+            // ---- 音效线程（按配置初始化开关/音量）----
+            sound::init(handle)?;
+            sound::set_enabled(handle, active_cfg.sound_enabled);
+            sound::set_volume(handle, active_cfg.sound_volume);
+
+            // ---- 番茄钟 + 输入法状态 + 插件宿主 ----
+            pomodoro::init(handle);
+            input_source::spawn(handle.clone());
+            plugin::init(handle);
+
+            // mac 单实例：监听已有实例发来的唤起消息
+            #[cfg(target_os = "macos")]
+            {
+                if let Some(l) = MAC_GUARD.get() {
+                    let l = l.try_clone().expect("clone mac guard listener");
+                    let h = handle.clone();
+                    std::thread::spawn(move || {
+                        use std::io::Read;
+                        for mut s in l.incoming().flatten() {
+                            let mut buf = [0u8; 16];
+                            if let Ok(n) = s.read(&mut buf) {
+                                if n > 0 && buf[..n].starts_with(b"show") {
+                                    open_settings(&h);
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // 开发便利：PET_DEV_AUTOPOMO="25:1" 启动即开番茄钟（用于自动化验证）
+            if let Ok(spec) = std::env::var("PET_DEV_AUTOPOMO") {
+                let mut it = spec.split(':');
+                let w = it.next().and_then(|s| s.parse().ok()).unwrap_or(25);
+                let b = it.next().and_then(|s| s.parse().ok()).unwrap_or(5);
+                pomodoro::start(handle, w, b);
+            }
+
+            // ---- 恢复窗口位置 ----
+            let win = app
+                .get_webview_window("pet")
+                .expect("pet window missing");
+            if let Some(ws) = config::load_window_state(handle) {
+                let _ = win.set_position(tauri::LogicalPosition::new(ws.x, ws.y));
+            }
+            let _ = win.set_always_on_top(active_cfg.always_on_top);
+            overlay::apply_always_on_top(handle, active_cfg.always_on_top);
+            overlay::spawn_topmost_watcher(handle.clone());
+
+            // ---- 托盘 / 菜单栏 ----
+            let _ = app.manage(TrayState(Mutex::new(None)));
+            let menu = build_menu(handle, &active_cfg.language)?;
+
+            let mut tray = TrayIconBuilder::with_id("pet-tray")
+                .tooltip("Desktop Pet")
+                .menu(&menu)
+                .show_menu_on_left_click(true)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "settings" => open_settings(app),
+                    "show" => {
+                        if let Some(w) = app.get_webview_window("pet") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "hide" => {
+                        if let Some(w) = app.get_webview_window("pet") {
+                            let _ = w.hide();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                });
+            if let Some(icon) = app.default_window_icon().cloned() {
+                #[cfg(target_os = "macos")]
+                {
+                    // 菜单栏图标按模板渲染（自动适配深浅色主题）
+                    tray = tray.icon_templated(icon);
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    tray = tray.icon(icon);
+                }
+            }
+            let tray_icon = tray.build(app)?;
+            if let Some(state) = app.try_state::<TrayState>() {
+                *state.0.lock().unwrap() = Some(tray_icon);
+            }
+
+            // ---- 后台线程：全局输入感知 + 前台应用检测 + 手柄 ----
+            input::spawn(handle.clone());
+            activity::spawn(handle.clone());
+            gamepad::spawn(handle.clone());
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::set_ignore_cursor_events,
+            commands::start_window_drag,
+            commands::open_accessibility_settings,
+            commands::check_input_permission,
+            commands::get_config,
+            commands::set_config,
+            commands::list_models,
+            commands::import_model,
+            commands::activate_model,
+            commands::delete_model,
+            pomodoro::pomodoro_start,
+            pomodoro::pomodoro_stop,
+            commands::list_plugins,
+            commands::set_plugin_enabled,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // 退出时保存窗口位置（逻辑坐标）
+            if let tauri::RunEvent::Exit = event {
+                if let Some(w) = app.get_webview_window("pet") {
+                    if let (Ok(pos), Ok(scale)) = (w.outer_position(), w.scale_factor()) {
+                        let _ = config::save_window_state(
+                            app,
+                            config::WindowState {
+                                x: pos.x as f64 / scale,
+                                y: pos.y as f64 / scale,
+                            },
+                        );
+                    }
+                }
+            }
+        });
+}

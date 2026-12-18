@@ -1,0 +1,104 @@
+name: Release
+
+# 打 tag v* 触发；产物：dmg + NSIS 安装包 + updater 签名工件 + latest.json（草稿 release）
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            label: macos-aarch64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            label: macos-x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            label: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install dependencies (mac target cross-link needs)
+        if: matrix.os == 'macos-latest'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Build
+        shell: bash
+        env:
+          # 未配置签名密钥时构建仍成功，但更新工件不签名（latest.json 缺 signature → 客户端拒绝安装，符合安全默认）
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --target ${{ matrix.target }}
+
+      - name: Collect updater artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          find src-tauri/target -path '*release/bundle*' \
+            \( -name '*.app.tar.gz' -o -name '*.app.tar.gz.sig' \
+               -o -name '*setup.exe' -o -name '*setup.exe.sig' \
+               -o -name '*.dmg' \) \
+            -exec cp {} dist/ \;
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: updater-${{ matrix.label }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Assemble latest.json
+        shell: bash
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: node scripts/make-latest.mjs
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            latest.json
+            artifacts/**/*.dmg
+            artifacts/**/*.tar.gz
+            artifacts/**/*.sig
+            artifacts/**/*setup.exe
+            artifacts/**/*setup.exe.sig

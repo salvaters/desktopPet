@@ -1,0 +1,702 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
+import { open } from '@tauri-apps/plugin-dialog'
+import { convertFileSrc } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { attachConsole } from '@tauri-apps/plugin-log'
+import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart'
+import { check, relaunch } from '@tauri-apps/plugin-updater'
+import { getVersion } from '@tauri-apps/api/app'
+
+void attachConsole()
+
+// ---------- i18n ----------
+const MESSAGES = {
+  'zh-CN': {
+    title: '桌宠设置',
+    models: '模型',
+    importBtn: '导入模型包（.zip）',
+    importing: '导入中…',
+    importOk: (n: string) => `已导入：${n}`,
+    importFail: '导入失败：',
+    switchFail: '切换失败：',
+    removeFail: '删除失败：',
+    inUse: '使用中',
+    paramDriven: '参数驱动',
+    builtinSuffix: '（内置示例）',
+    use: '启用',
+    remove: '删除',
+    windowSection: '窗口',
+    alwaysOnTop: '窗口置顶',
+    clickThrough: '鼠标穿透（宠物以外区域）',
+    scale: (v: number) => `模型缩放（${v.toFixed(2)}×）`,
+    hoverHide: (s: number) => `悬停隐藏（鼠标停在宠物上 ${s}s 后淡出）`,
+    hoverDelay: '悬停隐藏延迟',
+    sec3: '3 秒',
+    sec10: '10 秒',
+    sec30: '30 秒',
+    sec60: '60 秒',
+    escapeKey: '交互逃逸键（按住可拖动/点击宠物）',
+    escNone: '无',
+    escShiftL: '左 Shift',
+    escShiftR: '右 Shift',
+    escCtrlL: '左 Ctrl',
+    escCtrlR: '右 Ctrl',
+    escAltL: '左 Option/Alt',
+    escMetaL: '左 Command/Win',
+    sound: '按键音效',
+    volume: (v: number) => `音量（${Math.round(v * 100)}%）`,
+    autoStart: '开机自启',
+    autoStartFail: '开机自启设置失败：',
+    imeBadge: '输入法徽章（宠物窗口左上角）',
+    pomoSection: '番茄钟',
+    workMin: '专注时长（分钟）',
+    breakMin: '休息时长（分钟）',
+    status: '状态：',
+    idle: '未开始',
+    working: '专注中',
+    breaking: '休息中',
+    minSec: (m: number, s: number) => `${m}分${s}秒`,
+    start: '开始',
+    stop: '停止',
+    gamepad: '手柄输入（方向键/按钮控制爪子）',
+    pluginsSection: '插件',
+    keysTyped: (n: number) => `本会话已敲 ${n} 键`,
+    language: '语言 / Language',
+    updateCheck: '检查更新',
+    updateChecking: '检查中…',
+    updateNone: '已是最新版本',
+    updateFound: (v: string) => `发现新版本 v${v}`,
+    updateConfirm: (v: string) => `下载并安装 v${v}？（完成后自动重启）`,
+    updateDownloading: '下载安装中…',
+    updateFail: '更新失败：',
+    updateDev: '开发模式不支持检查更新',
+    version: '版本',
+  },
+  'en-US': {
+    title: 'Desktop Pet Settings',
+    models: 'Models',
+    importBtn: 'Import model package (.zip)',
+    importing: 'Importing…',
+    importOk: (n: string) => `Imported: ${n}`,
+    importFail: 'Import failed: ',
+    switchFail: 'Switch failed: ',
+    removeFail: 'Remove failed: ',
+    inUse: 'Active',
+    paramDriven: 'param-driven',
+    builtinSuffix: ' (built-in sample)',
+    use: 'Use',
+    remove: 'Remove',
+    windowSection: 'Window',
+    alwaysOnTop: 'Always on top',
+    clickThrough: 'Click-through (outside the pet)',
+    scale: (v: number) => `Model scale (${v.toFixed(2)}×)`,
+    hoverHide: (s: number) => `Hide on hover (fade after ${s}s)`,
+    hoverDelay: 'Hide delay',
+    sec3: '3 s',
+    sec10: '10 s',
+    sec30: '30 s',
+    sec60: '60 s',
+    escapeKey: 'Escape key (hold to drag/click the pet)',
+    escNone: 'None',
+    escShiftL: 'Left Shift',
+    escShiftR: 'Right Shift',
+    escCtrlL: 'Left Ctrl',
+    escCtrlR: 'Right Ctrl',
+    escAltL: 'Left Option/Alt',
+    escMetaL: 'Left Command/Win',
+    sound: 'Key sounds',
+    volume: (v: number) => `Volume (${Math.round(v * 100)}%)`,
+    autoStart: 'Launch at login',
+    autoStartFail: 'Failed to set auto-start: ',
+    imeBadge: 'Input source badge (top-left of pet)',
+    pomoSection: 'Pomodoro',
+    workMin: 'Focus length (min)',
+    breakMin: 'Break length (min)',
+    status: 'Status: ',
+    idle: 'idle',
+    working: 'Focusing',
+    breaking: 'On break',
+    minSec: (m: number, s: number) => `${m}m${s}s`,
+    start: 'Start',
+    stop: 'Stop',
+    gamepad: 'Gamepad input (d-pad/buttons control paws)',
+    pluginsSection: 'Plugins',
+    keysTyped: (n: number) => `${n} keys this session`,
+    language: '语言 / Language',
+    updateCheck: 'Check for updates',
+    updateChecking: 'Checking…',
+    updateNone: 'Up to date',
+    updateFound: (v: string) => `New version v${v} available`,
+    updateConfirm: (v: string) => `Download and install v${v}? (relaunches when done)`,
+    updateDownloading: 'Downloading & installing…',
+    updateFail: 'Update failed: ',
+    updateDev: 'Update check unavailable in dev mode',
+    version: 'Version',
+  },
+} as const
+
+type Lang = keyof typeof MESSAGES
+const t = computed(() => MESSAGES[(config.value?.language as Lang) ?? 'zh-CN'])
+
+interface ModelInfo {
+  id: string
+  name: string
+  kind: 'builtin' | 'installed'
+  active: boolean
+  cover: string | null
+  modelPath: string
+  modelDir: string
+  parameterDriven: boolean
+}
+
+interface AppConfig {
+  schemaVersion: number
+  activeModel: string
+  alwaysOnTop: boolean
+  clickThrough: boolean
+  scale: number
+  hoverHide: boolean
+  hoverHideDelaySecs: number
+  holdModifier: string
+  inputSourceEnabled: boolean
+  pomodoroWorkMin: number
+  pomodoroBreakMin: number
+  language: string
+  gamepadEnabled: boolean
+}
+
+const models = ref<ModelInfo[]>([])
+const config = ref<AppConfig | null>(null)
+const busy = ref(false)
+const message = ref('')
+
+async function refresh() {
+  models.value = await invoke<ModelInfo[]>('list_models')
+  config.value = await invoke<AppConfig>('get_config')
+  plugins.value = await invoke<PluginInfo[]>('list_plugins')
+}
+
+async function importModel() {
+  const file = await open({
+    multiple: false,
+    filters: [{ name: t.value.importBtn, extensions: ['zip'] }],
+  })
+  if (!file) return
+  busy.value = true
+  message.value = ''
+  try {
+    const info = await invoke<ModelInfo>('import_model', { path: file })
+    message.value = t.value.importOk(info.name)
+    await refresh()
+  } catch (e) {
+    message.value = `${t.value.importFail}${e}`
+  } finally {
+    busy.value = false
+  }
+}
+
+async function activate(id: string) {
+  try {
+    await invoke('activate_model', { id })
+    await refresh()
+  } catch (e) {
+    message.value = `${t.value.switchFail}${e}`
+  }
+}
+
+async function remove(id: string) {
+  if (!window.confirm(`${t.value.remove}: ${id}?`)) return
+  try {
+    await invoke('delete_model', { id })
+    await refresh()
+  } catch (e) {
+    message.value = `${t.value.removeFail}${e}`
+  }
+}
+
+async function patch(p: Partial<AppConfig>) {
+  config.value = await invoke<AppConfig>('set_config', { patch: p })
+}
+
+// ---------- 开机自启（走插件，不进 config.json）----------
+const autoStart = ref(false)
+
+async function toggleAutoStart(on: boolean) {
+  try {
+    if (on) await enable()
+    else await disable()
+    autoStart.value = await isEnabled()
+  } catch (e) {
+    message.value = `${t.value.autoStartFail}${e}`
+  }
+}
+
+// ---------- 插件 ----------
+interface PluginInfo {
+  id: string
+  enabled: boolean
+}
+const plugins = ref<PluginInfo[]>([])
+const typingCount = ref(0)
+
+const PLUGIN_NAMES: Record<string, Record<string, string>> = {
+  'typing-stats': { 'zh-CN': '会话按键统计', 'en-US': 'Session typing stats' },
+  'hourly-reminder': { 'zh-CN': '久坐提醒（每 45 分钟）', 'en-US': 'Break reminder (every 45 min)' },
+}
+
+function pluginName(id: string): string {
+  return PLUGIN_NAMES[id]?.[config.value?.language ?? 'zh-CN'] ?? id
+}
+
+async function togglePlugin(id: string, enabled: boolean) {
+  try {
+    await invoke('set_plugin_enabled', { id, enabled })
+    await refresh()
+  } catch (e) {
+    message.value = `${String(e)}`
+  }
+}
+
+// ---------- 番茄钟 ----------
+interface PomodoroStatus {
+  phase: 'work' | 'break' | 'idle'
+  remaining?: number
+}
+const pomodoroStatus = ref<PomodoroStatus>({ phase: 'idle' })
+
+const pomodoroStatusText = computed(() => {
+  const s = pomodoroStatus.value
+  if (s.phase === 'idle' || !t.value) return t.value?.idle ?? ''
+  const dur =
+    s.remaining !== undefined ? t.value.minSec(Math.floor(s.remaining / 60), s.remaining % 60) : ''
+  return `${s.phase === 'work' ? t.value.working : t.value.breaking} ${dur}`
+})
+
+async function pomodoroStart() {
+  if (!config.value) return
+  await invoke('pomodoro_start', {
+    workMin: config.value.pomodoroWorkMin,
+    breakMin: config.value.pomodoroBreakMin,
+  })
+}
+
+async function pomodoroStop() {
+  await invoke('pomodoro_stop')
+}
+
+// ---------- 检查更新 ----------
+const appVersion = ref('')
+const updateStatus = ref('')
+const checking = ref(false)
+
+async function checkUpdate() {
+  if (import.meta.env.DEV) {
+    updateStatus.value = t.value.updateDev
+    return
+  }
+  checking.value = true
+  updateStatus.value = ''
+  try {
+    const upd = await check()
+    if (!upd) {
+      updateStatus.value = t.value.updateNone
+    } else {
+      updateStatus.value = t.value.updateFound(upd.version)
+      if (window.confirm(t.value.updateConfirm(upd.version))) {
+        updateStatus.value = t.value.updateDownloading
+        await upd.downloadAndInstall()
+        await relaunch()
+      }
+    }
+  } catch (e) {
+    updateStatus.value = `${t.value.updateFail}${e}`
+  } finally {
+    checking.value = false
+  }
+}
+
+function coverSrc(m: ModelInfo): string | null {
+  if (!m.cover) return null
+  return convertFileSrc(m.cover)
+}
+
+onMounted(() => {
+  void refresh()
+  void getVersion()
+    .then((v) => (appVersion.value = v))
+    .catch(() => {})
+  void isEnabled()
+    .then((v) => (autoStart.value = v))
+    .catch(() => {})
+  void listen<AppConfig>('pet:config-changed', ({ payload }) => {
+    // 避免覆盖滑块拖动中的值：仅在无本地改动场景同步
+    config.value = payload
+  })
+  void listen<PomodoroStatus>('pet:pomodoro', ({ payload }) => {
+    pomodoroStatus.value = payload
+  })
+  void listen<{ count: number }>('pet:typing-stats', ({ payload }) => {
+    typingCount.value = payload.count
+  })
+})
+</script>
+
+<template>
+  <div class="wrap">
+    <div class="title-row">
+      <h1>{{ t.title }}</h1>
+      <select
+        :value="config?.language ?? 'zh-CN'"
+        @change="patch({ language: ($event.target as HTMLSelectElement).value })"
+      >
+        <option value="zh-CN">简体中文</option>
+        <option value="en-US">English</option>
+      </select>
+    </div>
+
+    <section>
+      <div class="section-head">
+        <h2>{{ t.models }}</h2>
+        <button class="primary" :disabled="busy" @click="importModel">
+          {{ busy ? t.importing : t.importBtn }}
+        </button>
+      </div>
+      <p v-if="message" class="message">{{ message }}</p>
+      <ul class="model-list">
+        <li v-for="m in models" :key="m.id" :class="{ active: m.active }">
+          <img v-if="coverSrc(m)" :src="coverSrc(m)" class="cover" alt="" />
+          <div v-else class="cover placeholder">🐱</div>
+          <div class="meta">
+            <div class="name">
+              {{ m.kind === 'builtin' ? m.name + t.builtinSuffix : m.name }}
+              <span v-if="m.active" class="badge">{{ t.inUse }}</span>
+              <span v-if="m.parameterDriven" class="badge dim">{{ t.paramDriven }}</span>
+            </div>
+            <div class="id">{{ m.id }}</div>
+          </div>
+          <div class="actions">
+            <button v-if="!m.active" class="primary" @click="activate(m.id)">{{ t.use }}</button>
+            <button v-if="m.kind === 'installed'" class="danger" @click="remove(m.id)">
+              {{ t.remove }}
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="config">
+      <h2>{{ t.windowSection }}</h2>
+      <div class="row">
+        <label>{{ t.alwaysOnTop }}</label>
+        <input
+          type="checkbox"
+          :checked="config.alwaysOnTop"
+          @change="patch({ alwaysOnTop: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.clickThrough }}</label>
+        <input
+          type="checkbox"
+          :checked="config.clickThrough"
+          @change="patch({ clickThrough: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.scale(config.scale) }}</label>
+        <input
+          type="range"
+          min="0.5"
+          max="2"
+          step="0.05"
+          :value="config.scale"
+          @change="patch({ scale: Number(($event.target as HTMLInputElement).value) })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.hoverHide(config.hoverHideDelaySecs) }}</label>
+        <input
+          type="checkbox"
+          :checked="config.hoverHide"
+          @change="patch({ hoverHide: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.hoverDelay }}</label>
+        <select
+          :value="config.hoverHideDelaySecs"
+          @change="patch({ hoverHideDelaySecs: Number(($event.target as HTMLSelectElement).value) })"
+        >
+          <option :value="3">{{ t.sec3 }}</option>
+          <option :value="10">{{ t.sec10 }}</option>
+          <option :value="30">{{ t.sec30 }}</option>
+          <option :value="60">{{ t.sec60 }}</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>{{ t.escapeKey }}</label>
+        <select
+          :value="config.holdModifier"
+          @change="patch({ holdModifier: ($event.target as HTMLSelectElement).value })"
+        >
+          <option value="none">{{ t.escNone }}</option>
+          <option value="ShiftLeft">{{ t.escShiftL }}</option>
+          <option value="ShiftRight">{{ t.escShiftR }}</option>
+          <option value="ControlLeft">{{ t.escCtrlL }}</option>
+          <option value="ControlRight">{{ t.escCtrlR }}</option>
+          <option value="AltLeft">{{ t.escAltL }}</option>
+          <option value="MetaLeft">{{ t.escMetaL }}</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>{{ t.sound }}</label>
+        <input
+          type="checkbox"
+          :checked="config.soundEnabled"
+          @change="patch({ soundEnabled: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.volume(config.soundVolume) }}</label>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          :value="config.soundVolume"
+          @change="patch({ soundVolume: Number(($event.target as HTMLInputElement).value) })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.gamepad }}</label>
+        <input
+          type="checkbox"
+          :checked="config.gamepadEnabled"
+          @change="patch({ gamepadEnabled: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.autoStart }}</label>
+        <input
+          type="checkbox"
+          :checked="autoStart"
+          @change="toggleAutoStart(($event.target as HTMLInputElement).checked)"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.imeBadge }}</label>
+        <input
+          type="checkbox"
+          :checked="config.inputSourceEnabled"
+          @change="patch({ inputSourceEnabled: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+
+      <h2>{{ t.pomoSection }}</h2>
+      <div class="row">
+        <label>{{ t.workMin }}</label>
+        <input
+          type="number"
+          min="1"
+          max="120"
+          :value="config.pomodoroWorkMin"
+          @change="patch({ pomodoroWorkMin: Number(($event.target as HTMLInputElement).value) })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.breakMin }}</label>
+        <input
+          type="number"
+          min="1"
+          max="60"
+          :value="config.pomodoroBreakMin"
+          @change="patch({ pomodoroBreakMin: Number(($event.target as HTMLInputElement).value) })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.status }}{{ pomodoroStatusText }}</label>
+        <div class="actions">
+          <button v-if="pomodoroStatus.phase === 'idle'" class="primary" @click="pomodoroStart">
+            {{ t.start }}
+          </button>
+          <button v-else class="danger" @click="pomodoroStop">{{ t.stop }}</button>
+        </div>
+      </div>
+      <div class="row">
+        <label>{{ t.language }}</label>
+        <select
+          :value="config?.language ?? 'zh-CN'"
+          @change="patch({ language: ($event.target as HTMLSelectElement).value })"
+        >
+          <option value="zh-CN">简体中文</option>
+          <option value="en-US">English</option>
+        </select>
+      </div>
+      <h2>{{ t.pluginsSection }}</h2>
+      <div class="row" v-for="p in plugins" :key="p.id">
+        <label>{{ pluginName(p.id) }}</label>
+        <input
+          type="checkbox"
+          :checked="p.enabled"
+          @change="togglePlugin(p.id, ($event.target as HTMLInputElement).checked)"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.keysTyped(typingCount) }}</label>
+      </div>
+
+      <div class="row">
+        <label>
+          {{ t.version }} v{{ appVersion }}
+          <span v-if="updateStatus" class="message">{{ updateStatus }}</span>
+        </label>
+        <button :disabled="checking" @click="checkUpdate">
+          {{ checking ? t.updateChecking : t.updateCheck }}
+        </button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+h1 {
+  font-size: 22px;
+  margin: 0;
+}
+h2 {
+  font-size: 15px;
+  color: #9a9aa2;
+  margin: 24px 0 12px;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.message {
+  color: #8ab4f8;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.model-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.model-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #232428;
+  border: 1px solid #2f3035;
+  border-radius: 10px;
+}
+.model-list li.active {
+  border-color: #4c8bf5;
+}
+.cover {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #2f3035;
+  flex: none;
+}
+.cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.meta {
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.id {
+  font-size: 12px;
+  color: #7c7c85;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #4c8bf5;
+  color: #fff;
+}
+.badge.dim {
+  background: #3a3b41;
+  color: #b9b9c2;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+button {
+  border: 1px solid #3a3b41;
+  background: #2f3035;
+  color: #e6e6e8;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+button:hover {
+  background: #3a3b41;
+}
+button.primary {
+  background: #4c8bf5;
+  border-color: #4c8bf5;
+  color: #fff;
+}
+button.danger {
+  color: #ff7b72;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #26272b;
+  font-size: 14px;
+  gap: 16px;
+}
+input[type='range'] {
+  width: 220px;
+}
+select,
+input[type='number'] {
+  background: #232428;
+  color: #e6e6e8;
+  border: 1px solid #3a3b41;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+</style>
