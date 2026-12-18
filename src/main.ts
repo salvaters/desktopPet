@@ -428,9 +428,9 @@ listen<AppConfig>('pet:config-changed', ({ payload }) => {
 
 const hudEl = document.createElement('div')
 hudEl.style.cssText =
-  'position:fixed;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:500;font:12px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
+  'position:fixed;left:6px;right:6px;top:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:500;font:11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
 const pillCss =
-  'background:rgba(20,20,24,0.72);color:#fff;padding:3px 10px;border-radius:999px;display:none'
+  'background:rgba(20,20,24,0.72);color:#fff;padding:2px 8px;border-radius:999px;display:none'
 const imeBadge = document.createElement('div')
 imeBadge.style.cssText = pillCss
 const pomoBadge = document.createElement('div')
@@ -531,8 +531,23 @@ app.ticker.add(() => {
 
 // ---------- 布局 ----------
 
-/** 模型默认渲染尺寸：窗口高度的占比（配合宽度钳制，保证完整显示不裁边） */
+/** 模型默认渲染尺寸：相对基准窗口（320×460）高度的占比 */
 const FIT_RATIO = 0.45
+const DESIGN_W = 320
+const DESIGN_H = 460
+/** 顶部留给 HUD 徽章的空间 */
+const HUD_PAD = 40
+const WINDOW_PAD_X = 16
+const WINDOW_PAD_BOTTOM = 6
+
+/** 把模型贴到当前窗口底边居中（窗口尺寸变化后调用） */
+function layout(): void {
+  const m = model
+  if (!m) return
+  m.anchor.set(0.5, 1)
+  m.x = window.innerWidth / 2
+  m.y = window.innerHeight - WINDOW_PAD_BOTTOM
+}
 
 function fit(): void {
   const m = model
@@ -541,13 +556,17 @@ function fit(): void {
   const naturalH = m.height
   const naturalW = m.width
   const s = Math.min(
-    (window.innerHeight * FIT_RATIO) / naturalH,
-    (window.innerWidth * 0.98) / naturalW,
+    (DESIGN_H * FIT_RATIO) / naturalH,
+    (DESIGN_W * 0.98) / naturalW,
   )
   m.scale.set(s)
-  m.anchor.set(0.5, 1)
-  m.x = window.innerWidth / 2
-  m.y = window.innerHeight * 0.99
+  layout()
+  // 窗口随模型缩放：收紧到刚好的尺寸（底边中点锚定，宠物视觉位置不动）
+  const w = Math.max(140, Math.ceil(naturalW * s + WINDOW_PAD_X))
+  const h = Math.max(140, Math.ceil(naturalH * s + HUD_PAD + WINDOW_PAD_BOTTOM))
+  if (Math.abs(window.innerWidth - w) > 1 || Math.abs(window.innerHeight - h) > 1) {
+    void invoke('fit_window', { width: w, height: h }).catch(() => {})
+  }
 }
 
 // ---------- 调试可见化：页面级错误直接画在窗口里 ----------
@@ -594,7 +613,7 @@ async function boot(): Promise<void> {
 
 window.addEventListener('resize', () => {
   app.renderer.resize(window.innerWidth, window.innerHeight)
-  fit()
+  layout()
 })
 
 void boot()

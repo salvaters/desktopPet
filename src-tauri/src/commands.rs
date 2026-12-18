@@ -53,6 +53,24 @@ pub fn restart_app(app: AppHandle) {
     app.restart();
 }
 
+/// 窗口尺寸跟随模型：以底边中点为锚点收紧/调整窗口，宠物视觉位置不动
+#[tauri::command]
+pub fn fit_window(window: tauri::WebviewWindow, width: f64, height: f64) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let old_pos = window.outer_position().ok();
+    let old_size = window.outer_size().ok();
+    let _ = window.set_resizable(true);
+    let _ = window.set_size(tauri::LogicalSize::new(width, height));
+    if let (Some(pos), Some(size)) = (old_pos, old_size) {
+        let new_w = width * scale;
+        let new_h = height * scale;
+        let nx = pos.x as f64 - (new_w - size.width as f64) / 2.0;
+        let ny = pos.y as f64 - (new_h - size.height as f64); // 底边固定
+        let _ = window.set_position(tauri::LogicalPosition::new(nx / scale, ny / scale));
+    }
+    let _ = window.set_resizable(false);
+}
+
 // ---------- 配置 ----------
 
 #[tauri::command]
