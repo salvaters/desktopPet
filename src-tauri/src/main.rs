@@ -71,6 +71,53 @@ fn open_settings(app: &AppHandle) {
         .build();
 }
 
+/// 批量导入模型（CLI 用）：解析 `--import-models` 后的 zip 文件或目录，逐个导入后返回 true。
+fn batch_import_from_args(app: &AppHandle) -> bool {
+    let args: Vec<String> = std::env::args().collect();
+    let Some(pos) = args.iter().position(|a| a == "--import-models") else {
+        return false;
+    };
+    let mut zips: Vec<std::path::PathBuf> = Vec::new();
+    for a in &args[pos + 1..] {
+        let p = std::path::PathBuf::from(a);
+        if p.is_dir() {
+            if let Ok(rd) = std::fs::read_dir(&p) {
+                for e in rd.flatten() {
+                    let ep = e.path();
+                    if ep
+                        .extension()
+                        .and_then(|s| s.to_str())
+                        .map(|s| s.eq_ignore_ascii_case("zip"))
+                        .unwrap_or(false)
+                    {
+                        zips.push(ep);
+                    }
+                }
+            }
+        } else if p.is_file() {
+            zips.push(p);
+        }
+    }
+    zips.sort();
+    let (mut ok, mut fail) = (0usize, 0usize);
+    for z in &zips {
+        let zp = z.to_string_lossy().to_string();
+        let name = z.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        match models::import_zip(app, &zp) {
+            Ok(info) => {
+                ok += 1;
+                println!("OK   {name} -> {}", info.id);
+            }
+            Err(e) => {
+                fail += 1;
+                eprintln!("FAIL {name}: {e}");
+            }
+        }
+    }
+    println!("批量导入完成: 成功 {ok}，失败 {fail}（共 {} 个 zip）", zips.len());
+    true
+}
+
 fn main() {
     mac_single_instance_guard();
 
@@ -101,6 +148,11 @@ fn main() {
             let store = config::Store::load(handle)?;
             let active_cfg = store.get();
             app.manage(store);
+
+            // ---- 批量导入（CLI）：desktop-pet --import-models <zip 或 目录>... ----
+            if batch_import_from_args(handle) {
+                std::process::exit(0);
+            }
 
             // ---- 音效线程（按配置初始化开关/音量）----
             sound::init(handle)?;
