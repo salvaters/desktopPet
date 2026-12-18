@@ -144,7 +144,25 @@ fn main() {
                 .get_webview_window("pet")
                 .expect("pet window missing");
             if let Some(ws) = config::load_window_state(handle) {
-                let _ = win.set_position(tauri::LogicalPosition::new(ws.x, ws.y));
+                // 校验恢复位置是否仍在某个屏幕内（显示器拔掉/分辨率变化后旧坐标会越界）
+                let monitors = win.available_monitors().unwrap_or_default();
+                let inside = monitors.iter().any(|m| {
+                    let sf = m.scale_factor();
+                    let mx = m.position().x as f64 / sf;
+                    let my = m.position().y as f64 / sf;
+                    let mw = m.size().width as f64 / sf;
+                    let mh = m.size().height as f64 / sf;
+                    ws.x + 40.0 >= mx && ws.x <= mx + mw - 40.0
+                        && ws.y + 40.0 >= my && ws.y <= my + mh - 40.0
+                });
+                if inside {
+                    let _ = win.set_position(tauri::LogicalPosition::new(ws.x, ws.y));
+                } else {
+                    log::warn!(
+                        "[window] 恢复位置 ({},{}) 不在任何屏幕内，使用默认居中",
+                        ws.x, ws.y
+                    );
+                }
             }
             let _ = win.set_always_on_top(active_cfg.always_on_top);
             overlay::apply_always_on_top(handle, active_cfg.always_on_top);
