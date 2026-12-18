@@ -558,6 +558,33 @@ let lastTickAt = Date.now()
 function clamp1(v: number): number {
   return Math.max(-1, Math.min(1, v))
 }
+
+/** pixi-live2d-display 的 Cubism4 核心模型参数接口（按需取用） */
+interface CoreModel {
+  getParameterIndex(id: string): number
+  getParameterCount(): number
+  getParameterMaximumValue(i: number): number
+  getParameterMinimumValue(i: number): number
+  getParameterDefaultValue(i: number): number
+  setParameterValueById(id: string, value: number): void
+}
+
+/**
+ * BongoCat 的归一化参数写入：输入 [-1,1] 按参数自身范围映射到
+ * [default+(min-default)*n, default+(max-default)*n]（不同模型参数范围差异很大，
+ * 如 ParamMouseX 是 -30..30，直接写 -1..1 会几乎看不见效果）。
+ * 未知参数直接忽略（pixi 会为未知 id 分配越界索引）。
+ */
+function setNormalizedParam(core: CoreModel, id: string, value: number): void {
+  const idx = core.getParameterIndex(id)
+  if (idx < 0 || idx >= core.getParameterCount()) return
+  const def = core.getParameterDefaultValue(idx)
+  const max = core.getParameterMaximumValue(idx)
+  const min = core.getParameterMinimumValue(idx)
+  const n = clamp1(value)
+  const mapped = n >= 0 ? def + (max - def) * n : def + (def - min) * n
+  core.setParameterValueById(id, mapped)
+}
 app.ticker.add(() => {
   const m = model
   if (!m) return
@@ -567,32 +594,31 @@ app.ticker.add(() => {
   petRoot.alpha = hover.tick(now)
 
   if (currentParamDriven) {
-    const core = (
-      m.internalModel as unknown as {
-        coreModel?: { setParameterValueById: (id: string, v: number) => void }
-      }
-    ).coreModel
-    const sleeping = sm.state === 'sleeping'
-    core?.setParameterValueById('CatParamLeftHandDown', !sleeping && now < paw.leftUntil ? 1 : 0)
-    core?.setParameterValueById('CatParamRightHandDown', !sleeping && now < paw.rightUntil ? 1 : 0)
+    const core = (m.internalModel as unknown as { coreModel?: CoreModel }).coreModel
+    if (core) {
+      const sleeping = sm.state === 'sleeping'
+      setNormalizedParam(core, 'CatParamLeftHandDown', !sleeping && now < paw.leftUntil ? 1 : 0)
+      setNormalizedParam(core, 'CatParamRightHandDown', !sleeping && now < paw.rightUntil ? 1 : 0)
 
-    // 鼠标手跟随全局指针（BongoCat 归一化：左/上 = +1，右/下 = -1），带阻尼平滑
-    const nx = clamp1(1 - 2 * ((cursorGlobal.x - monitorRect.x) / monitorRect.w))
-    const ny = clamp1(1 - 2 * ((cursorGlobal.y - monitorRect.y) / monitorRect.h))
-    if (!pointer.inited) {
-      pointer.x = nx
-      pointer.y = ny
-      pointer.inited = true
-    } else {
-      const dt = Math.min(100, now - lastTickAt)
-      const k = 1 - Math.pow(0.75, dt / 16.67) // 60fps 时每帧 25% 收敛
-      pointer.x += (nx - pointer.x) * k
-      pointer.y += (ny - pointer.y) * k
+      // 鼠标手跟随全局指针（BongoCat 归一化：左/上 = +1，右/下 = -1），带阻尼平滑
+      const nx = clamp1(1 - 2 * ((cursorGlobal.x - monitorRect.x) / monitorRect.w))
+      const ny = clamp1(1 - 2 * ((cursorGlobal.y - monitorRect.y) / monitorRect.h))
+      if (!pointer.inited) {
+        pointer.x = nx
+        pointer.y = ny
+        pointer.inited = true
+      } else {
+        const dt = Math.min(100, now - lastTickAt)
+        const k = 1 - Math.pow(0.75, dt / 16.67) // 60fps 时每帧 25% 收敛
+        pointer.x += (nx - pointer.x) * k
+        pointer.y += (ny - pointer.y) * k
+      }
+      // 该模型素材的 ParamMouseX 方向与 BongoCat 归一化相反（+ 值手往左），取反
+      setNormalizedParam(core, 'ParamMouseX', -pointer.x)
+      setNormalizedParam(core, 'ParamMouseY', pointer.y)
+      setNormalizedParam(core, 'ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
+      setNormalizedParam(core, 'ParamMouseRightDown', mouseBtn.right ? 1 : 0)
     }
-    core?.setParameterValueById('ParamMouseX', pointer.x)
-    core?.setParameterValueById('ParamMouseY', pointer.y)
-    core?.setParameterValueById('ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
-    core?.setParameterValueById('ParamMouseRightDown', mouseBtn.right ? 1 : 0)
   }
   lastTickAt = now
   // 键覆盖层：抬起后 150ms 淡出移除
