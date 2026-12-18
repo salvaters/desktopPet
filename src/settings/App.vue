@@ -575,11 +575,19 @@ onMounted(() => {
 h1 {
   font-size: 22px;
   margin: 0;
+  color: #1f2023;
 }
 h2 {
   font-size: 15px;
-  color: #9a9aa2;
+  color: #8a8b92;
   margin: 24px 0 12px;
+}
+section {
+  background: #ffffff;
+  border: 1px solid #e8e9ed;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
 }
 .section-head {
   display: flex;
@@ -587,7 +595,7 @@ h2 {
   align-items: center;
 }
 .message {
-  color: #8ab4f8;
+  color: #2b6cd9;
   font-size: 13px;
   margin: 8px 0;
 }
@@ -604,19 +612,20 @@ h2 {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: #232428;
-  border: 1px solid #2f3035;
+  background: #f7f8fa;
+  border: 1px solid #e8e9ed;
   border-radius: 10px;
 }
 .model-list li.active {
   border-color: #4c8bf5;
+  background: #f0f5ff;
 }
 .cover {
   width: 56px;
   height: 56px;
   object-fit: cover;
   border-radius: 8px;
-  background: #2f3035;
+  background: #ececf0;
   flex: none;
 }
 .cover.placeholder {
@@ -634,10 +643,11 @@ h2 {
   display: flex;
   gap: 8px;
   align-items: center;
+  color: #1f2023;
 }
 .id {
   font-size: 12px;
-  color: #7c7c85;
+  color: #9a9ba2;
   margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -651,24 +661,24 @@ h2 {
   color: #fff;
 }
 .badge.dim {
-  background: #3a3b41;
-  color: #b9b9c2;
+  background: #e3e4e9;
+  color: #6b6c73;
 }
 .actions {
   display: flex;
   gap: 8px;
 }
 button {
-  border: 1px solid #3a3b41;
-  background: #2f3035;
-  color: #e6e6e8;
+  border: 1px solid #d9dade;
+  background: #f0f1f4;
+  color: #333;
   padding: 6px 14px;
   border-radius: 8px;
   font-size: 13px;
   cursor: pointer;
 }
 button:hover {
-  background: #3a3b41;
+  background: #e6e7ec;
 }
 button.primary {
   background: #4c8bf5;
@@ -676,25 +686,35 @@ button.primary {
   color: #fff;
 }
 button.danger {
-  color: #ff7b72;
+  color: #d93025;
 }
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid #26272b;
+  border-bottom: 1px solid #f0f1f4;
   font-size: 14px;
   gap: 16px;
+  color: #2b2c30;
 }
 input[type='range'] {
   width: 220px;
+  accent-color: #4c8bf5;
+}
+input[type='checkbox'] {
+  accent-color: #4c8bf5;
+  width: 16px;
+  height: 16px;
+}
+input[type='number'] {
+  width: 80px;
 }
 select,
 input[type='number'] {
-  background: #232428;
-  color: #e6e6e8;
-  border: 1px solid #3a3b41;
+  background: #ffffff;
+  color: #2b2c30;
+  border: 1px solid #d9dade;
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 13px;
