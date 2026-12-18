@@ -30,7 +30,6 @@ const MESSAGES = {
     windowSection: '窗口',
     alwaysOnTop: '窗口置顶',
     clickThrough: '鼠标穿透（宠物以外区域）',
-    scale: (v: number) => `模型缩放（${v.toFixed(2)}×）`,
     hoverHide: (s: number) => `悬停隐藏（鼠标停在宠物上 ${s}s 后淡出）`,
     hoverDelay: '悬停隐藏延迟',
     sec3: '3 秒',
@@ -91,7 +90,6 @@ const MESSAGES = {
     windowSection: 'Window',
     alwaysOnTop: 'Always on top',
     clickThrough: 'Click-through (outside the pet)',
-    scale: (v: number) => `Model scale (${v.toFixed(2)}×)`,
     hoverHide: (s: number) => `Hide on hover (fade after ${s}s)`,
     hoverDelay: 'Hide delay',
     sec3: '3 s',
@@ -156,7 +154,6 @@ interface AppConfig {
   activeModel: string
   alwaysOnTop: boolean
   clickThrough: boolean
-  scale: number
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
@@ -402,17 +399,6 @@ onMounted(() => {
           type="checkbox"
           :checked="config.clickThrough"
           @change="patch({ clickThrough: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.scale(config.scale) }}</label>
-        <input
-          type="range"
-          min="0.5"
-          max="2"
-          step="0.05"
-          :value="config.scale"
-          @change="patch({ scale: Number(($event.target as HTMLInputElement).value) })"
         />
       </div>
       <div class="row">

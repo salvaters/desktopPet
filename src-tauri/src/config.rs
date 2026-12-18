@@ -23,7 +23,8 @@ pub struct AppConfig {
     pub always_on_top: bool,
     /// 穿透总开关：false = 宠物永远可交互（关闭"其他区域穿透"逻辑不影响）
     pub click_through: bool,
-    /// 模型整体缩放系数
+    /// [已废弃] 保留字段以兼容旧配置文件（deny_unknown_fields 会拒绝未知键）；
+    /// 模型大小固定为窗口高度自适应，不再提供设置
     pub scale: f64,
     /// 悬停隐藏（M7 实现行为，先落配置）
     pub hover_hide: bool,

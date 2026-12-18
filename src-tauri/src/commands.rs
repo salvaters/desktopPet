@@ -65,7 +65,6 @@ pub fn get_config(store: State<'_, Store>) -> AppConfig {
 pub struct ConfigPatch {
     pub always_on_top: Option<bool>,
     pub click_through: Option<bool>,
-    pub scale: Option<f64>,
     pub hover_hide: Option<bool>,
     pub hover_hide_delay_secs: Option<u32>,
     pub hold_modifier: Option<String>,
@@ -90,9 +89,6 @@ pub fn set_config(
         }
         if let Some(v) = patch.click_through {
             c.click_through = v;
-        }
-        if let Some(v) = patch.scale {
-            c.scale = v.clamp(0.3, 3.0);
         }
         if let Some(v) = patch.hover_hide {
             c.hover_hide = v;

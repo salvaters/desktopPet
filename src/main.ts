@@ -17,7 +17,6 @@ interface AppConfig {
   activeModel: string
   alwaysOnTop: boolean
   clickThrough: boolean
-  scale: number
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
@@ -44,7 +43,6 @@ let cfg: AppConfig = {
   activeModel: 'builtin:hiyori',
   alwaysOnTop: true,
   clickThrough: true,
-  scale: 1.0,
   hoverHide: false,
   hoverHideDelaySecs: 10,
   holdModifier: 'ShiftLeft',
@@ -538,7 +536,8 @@ function fit(): void {
   if (!m) return
   m.scale.set(1)
   const naturalH = m.height
-  const s = ((window.innerHeight * 0.94) / naturalH) * cfg.scale
+  // 默认大小：按窗口高度自适应，不提供缩放设置
+  const s = (window.innerHeight * 0.94) / naturalH
   m.scale.set(s)
   m.anchor.set(0.5, 1)
   m.x = window.innerWidth / 2
