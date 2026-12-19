@@ -302,13 +302,11 @@ function modelUrl(info: ModelInfo): string {
  * 所以加载前把 model3.json 里所有文件引用重写成绝对 URL。
  */
 function joinUrl(dirUrl: string, rel: string): string {
-  return (
-    dirUrl.replace(/\/?$/, '/') +
-    rel
-      .split('/')
-      .map(encodeURIComponent)
-      .join('/')
-  )
+  const parts = rel
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((p) => p !== '' && p !== '.')
+  return dirUrl.replace(/\/?$/, '/') + parts.map(encodeURIComponent).join('/')
 }
 
 const ABSOLUTE_URL_RE = /^(https?|asset|data|blob):/
@@ -338,10 +336,13 @@ async function loadModel(id: string): Promise<void> {
     if (!info) throw new Error(`模型不存在: ${id}`)
 
     const url = modelUrl(info)
+    // 引用基准目录 = model3.json 所在目录（导入的 zip 常带一层嵌套子目录，
+    // 不能用模型根目录 modelDir，否则相对路径解析出的资源 404）
+    const model3Dir = info.modelPath.replace(/[^/]*$/, '').replace(/\/+$/, '')
     const dirUrl =
       info.kind === 'builtin'
         ? info.modelPath.replace(/[^/]*$/, '') // /models/hiyori/
-        : convertFileSrc(info.modelDir).replace(/\/?$/, '/')
+        : convertFileSrc(model3Dir).replace(/\/?$/, '/')
 
     const json = (await (await fetch(url)).json()) as Record<string, unknown>
     if (json.FileReferences) absolutizeFileRefs(json.FileReferences, dirUrl)
