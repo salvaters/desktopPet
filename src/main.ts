@@ -681,8 +681,11 @@ const WINDOW_PAD_BOTTOM = 6
  * 部分模型美术超出画布（moc 画布是裁切过的），按画布适配会把超出部分裁掉。
  */
 const contentBox = { minX: 0, minY: 0, maxX: 1, maxY: 1, valid: false }
+/** fit() 时算好的适配包围盒（画布帧 ∪ 可见内容，模型局部坐标），layout 复用 */
+const fitBox = { minX: 0, minY: 0, maxX: 1, maxY: 1 }
 
 function computeContentBox(m: Live2DModel): boolean {
+  contentBox.valid = false // 先重置，避免沿用上一个模型的包围盒
   try {
     const core = (m.internalModel as unknown as {
       coreModel?: {
@@ -723,19 +726,27 @@ function computeContentBox(m: Live2DModel): boolean {
 }
 
 function contentBounds(m: Live2DModel): { minX: number; minY: number; maxX: number; maxY: number } {
-  if (contentBox.valid) return contentBox
-  return { minX: 0, minY: 0, maxX: m.width, maxY: m.height }
+  const cw = m.width
+  const ch = m.height
+  if (!contentBox.valid) return { minX: 0, minY: 0, maxX: cw, maxY: ch }
+  // 画布帧 ∪ 可见内容：键帽/爪覆盖层贴图以画布帧对齐叠加，取并集保证两者都不被窗口裁切
+  return {
+    minX: Math.min(0, contentBox.minX),
+    minY: Math.min(0, contentBox.minY),
+    maxX: Math.max(cw, contentBox.maxX),
+    maxY: Math.max(ch, contentBox.maxY),
+  }
 }
 
 /** 把模型内容贴到窗口底边居中（窗口尺寸变化后调用） */
 function layout(): void {
   const m = model
   if (!m) return
-  const b = contentBounds(m)
+  const b = fitBox
   const s = m.scale.x
-  const contentW = b.maxX - b.minX
+  const boxW = b.maxX - b.minX
   m.anchor.set(0, 0)
-  m.x = (window.innerWidth - contentW * s) / 2 - b.minX * s
+  m.x = (window.innerWidth - boxW * s) / 2 - b.minX * s
   m.y = window.innerHeight - WINDOW_PAD_BOTTOM - b.maxY * s
   for (const o of activeOverlays.values()) alignOverlay(o.sp, m)
 }
@@ -746,6 +757,10 @@ function fit(): void {
   m.scale.set(1)
   computeContentBox(m)
   const b = contentBounds(m)
+  fitBox.minX = b.minX
+  fitBox.minY = b.minY
+  fitBox.maxX = b.maxX
+  fitBox.maxY = b.maxY
   const bw = Math.max(1, b.maxX - b.minX)
   const bh = Math.max(1, b.maxY - b.minY)
   const s = Math.min(
