@@ -190,13 +190,8 @@ pub async fn import_model(app: AppHandle, path: String) -> Result<ModelInfo, Str
 }
 
 #[tauri::command]
-pub fn activate_model(app: AppHandle, store: State<'_, Store>, id: String) -> Result<(), String> {
-    if !models::exists(&app, &id) {
-        return Err(format!("模型不存在: {id}"));
-    }
-    store.update(|c| c.active_model = id.clone())?;
-    let _ = app.emit("pet:model-changed", &id);
-    Ok(())
+pub fn activate_model(app: AppHandle, id: String) -> Result<(), String> {
+    activate_model_inner(&app, &id)
 }
 
 #[tauri::command]
@@ -240,4 +235,81 @@ pub fn set_plugin_enabled(store: State<'_, Store>, id: String, enabled: bool) ->
         c.plugin_states.insert(id, enabled);
     })?;
     Ok(())
+}
+
+// ---------- 宠物右键菜单 ----------
+
+/// 激活模型（设置页、右键菜单共用）：写配置 + 通知宠物窗口切换
+pub fn activate_model_inner(app: &AppHandle, id: &str) -> Result<(), String> {
+    if !models::exists(app, id) {
+        return Err(format!("模型不存在: {id}"));
+    }
+    let store = app.state::<Store>();
+    store.update(|c| c.active_model = id.to_string())?;
+    let _ = app.emit("pet:model-changed", id);
+    Ok(())
+}
+
+/// 在宠物窗口上弹出原生右键菜单：切换模型（子菜单）+ 设置 + 隐藏 + 退出
+#[tauri::command]
+pub fn show_pet_menu(app: AppHandle, window: tauri::WebviewWindow) {
+    use tauri::menu::{CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuItem, Submenu};
+    use tauri::Wry;
+
+    let cfg = app.state::<Store>().get();
+    let en = cfg.language == "en-US";
+    let list = models::list(&app, &cfg.active_model);
+    log::info!("[menu] show_pet_menu invoked ({} models)", list.len());
+
+    let mut model_items: Vec<CheckMenuItem<Wry>> = Vec::with_capacity(list.len());
+    for m in &list {
+        let label = if m.kind == "builtin" {
+            if en {
+                format!("{} (built-in)", m.name)
+            } else {
+                format!("{}（内置）", m.name)
+            }
+        } else {
+            m.name.clone()
+        };
+        if let Ok(item) = CheckMenuItem::with_id(
+            &app,
+            format!("ctx-model:{}", m.id),
+            label,
+            m.active,
+            true,
+            None::<&str>,
+        ) {
+            model_items.push(item);
+        }
+    }
+    let model_refs: Vec<&dyn IsMenuItem<Wry>> = model_items
+        .iter()
+        .map(|i| i as &dyn IsMenuItem<Wry>)
+        .collect();
+    let Ok(models_sub) = Submenu::with_items(
+        &app,
+        if en { "Switch Model" } else { "切换模型" },
+        true,
+        &model_refs,
+    ) else {
+        return;
+    };
+
+    let (Ok(settings_i), Ok(hide_i), Ok(quit_i)) = (
+        MenuItem::with_id(&app, "ctx-settings", if en { "Settings…" } else { "设置…" }, true, None::<&str>),
+        MenuItem::with_id(&app, "ctx-hide", if en { "Hide Pet" } else { "隐藏宠物" }, true, None::<&str>),
+        MenuItem::with_id(&app, "ctx-quit", if en { "Quit" } else { "退出" }, true, None::<&str>),
+    ) else {
+        return;
+    };
+
+    let Ok(menu) = Menu::with_items(&app, &[&models_sub, &settings_i, &hide_i, &quit_i]) else {
+        return;
+    };
+    let win = window.as_ref().window();
+    match menu.popup(win) {
+        Ok(()) => log::info!("[menu] 右键菜单已弹出"),
+        Err(e) => log::warn!("[menu] 右键菜单弹出失败: {e}"),
+    }
 }

@@ -267,7 +267,28 @@ fn main() {
 
             Ok(())
         })
+        .on_menu_event(|app, event| {
+            // 右键菜单（宠物窗口）事件；托盘菜单仍由 TrayIconBuilder 自带处理器负责
+            let id = event.id().as_ref();
+            if let Some(mid) = id.strip_prefix("ctx-model:") {
+                if let Err(e) = commands::activate_model_inner(app, mid) {
+                    log::warn!("[menu] 右键切换模型失败: {e}");
+                }
+            } else {
+                match id {
+                    "ctx-settings" => open_settings(app),
+                    "ctx-hide" => {
+                        if let Some(w) = app.get_webview_window("pet") {
+                            let _ = w.hide();
+                        }
+                    }
+                    "ctx-quit" => app.exit(0),
+                    _ => {}
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            commands::show_pet_menu,
             commands::set_ignore_cursor_events,
             commands::start_window_drag,
             commands::open_accessibility_settings,

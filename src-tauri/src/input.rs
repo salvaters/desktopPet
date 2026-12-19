@@ -330,7 +330,6 @@ pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
         let mut key_mask = [false; 256];
         let mut tick: u32 = 0;
-        let mut last_mouse_emit = Instant::now() - Duration::from_secs(1);
         let mut last_key_emit = Instant::now() - KEY_EVERY;
         let mut was_left_down = false;
         let mut was_right_down = false;
@@ -360,7 +359,6 @@ pub fn spawn(app: AppHandle) {
 
             // ---- 鼠标位置（每 2 tick ≈ 32ms ≈ 30Hz）----
             if tick % MOUSE_EVERY_TICKS == 0 {
-                last_mouse_emit = Instant::now();
                 let (x, y) = platform::mouse_pos();
                 emit_mouse(&app, x, y);
             }

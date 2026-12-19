@@ -8,6 +8,8 @@ import { attachConsole } from '@tauri-apps/plugin-log'
 import { StateMachine, HoverHide, type AppInfo } from './state'
 
 void attachConsole() // webview console → 日志插件
+// 禁用 WebView 默认右键菜单（右键由原生菜单接管：切换模型 / 设置…）
+window.addEventListener('contextmenu', (e) => e.preventDefault())
 
 const petWindow = getCurrentWindow()
 const sm = new StateMachine()
@@ -429,6 +431,13 @@ function onMouseBtn(pressedDown: boolean, button: string): void {
   sm.onActivity()
   if (button === 'Left') mouseBtn.left = pressedDown
   else if (button === 'Right') mouseBtn.right = pressedDown
+  if (button === 'Right') {
+    // 右键点在宠物身上 → 弹出原生菜单（切换模型 / 设置 / 隐藏 / 退出）
+    if (pressedDown && cursorLocal && hitPart(cursorLocal.x, cursorLocal.y) !== null) {
+      void invoke('show_pet_menu')
+    }
+    return
+  }
   if (button !== 'Left' || !cursorLocal) return
   const now = Date.now()
   if (pressedDown) {
