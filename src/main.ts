@@ -171,11 +171,31 @@ interface ActiveOverlay {
 }
 const activeOverlays = new Map<string, ActiveOverlay>()
 
-function alignOverlay(sp: PIXI.Sprite, m: Live2DModel): void {
-  sp.anchor.set(m.anchor.x, m.anchor.y)
-  sp.scale.set(m.scale.x, m.scale.y)
+/**
+ * 把整帧贴图（background.png / 键覆盖层）拉伸对齐到模型画布帧：
+ * 这些贴图的自然尺寸原本等于画布尺寸，但导入时大图（>2048）会被降采样，
+ * 所以按 canvasW/canvasH 归一化缩放，而不是直接用 m.scale。
+ */
+function alignToCanvas(sp: PIXI.Sprite, m: Live2DModel): void {
+  const tw = sp.texture.width
+  const th = sp.texture.height
+  if (!tw || !th) return
+  const sx = m.scale.x
+  const sy = m.scale.y
+  const canvasW = m.width / sx
+  const canvasH = m.height / sy
+  sp.anchor.set(0, 0)
+  sp.scale.set((sx * canvasW) / tw, (sy * canvasH) / th)
   sp.position.set(m.x, m.y)
 }
+
+/** 兼容旧调用名 */
+function alignOverlay(sp: PIXI.Sprite, m: Live2DModel): void {
+  alignToCanvas(sp, m)
+}
+
+// 模型背景层（resources/background.png：键盘/鼠标垫底图，绘制在模型下方）
+let bgSprite: PIXI.Sprite | null = null
 
 // ---------- M7：修饰键跟踪 + 悬停隐藏 ----------
 
@@ -363,6 +383,23 @@ async function loadModel(id: string): Promise<void> {
     currentParamDriven = info.parameterDriven
     currentDirUrl = dirUrl
     petRoot.addChild(model)
+    // 背景层（BongoCat 约定：resources/background.png 绘于模型下方，键盘/鼠标垫在此）
+    void (async () => {
+      try {
+        const tex = await PIXI.Texture.fromURL(joinUrl(dirUrl, 'resources/background.png'))
+        if (seq !== loadSeq || model !== next) {
+          tex.destroy(true)
+          return
+        }
+        const sp = new PIXI.Sprite(tex)
+        alignToCanvas(sp, next)
+        petRoot.addChildAt(sp, 0)
+        bgSprite?.destroy()
+        bgSprite = sp
+      } catch {
+        // 无背景图（如内置 Hiyori / 官方示例模型）：忽略
+      }
+    })()
     // 键帽层放模型之上
     clearOverlays()
     if (!overlayLayer) overlayLayer = new PIXI.Container()
@@ -749,6 +786,7 @@ function layout(): void {
   m.x = (window.innerWidth - boxW * s) / 2 - b.minX * s
   m.y = window.innerHeight - WINDOW_PAD_BOTTOM - b.maxY * s
   for (const o of activeOverlays.values()) alignOverlay(o.sp, m)
+  if (bgSprite) alignToCanvas(bgSprite, m)
 }
 
 function fit(): void {
