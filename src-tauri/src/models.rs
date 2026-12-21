@@ -429,6 +429,16 @@ fn find_cover(dir: &Path) -> Option<PathBuf> {
 
 /// 无 Motions（或全空）→ BongoCat 式参数驱动模型
 fn is_parameter_driven(model3_path: &Path) -> bool {
+    // BongoCat 风格模型判定：带 resources/left-keys 键覆盖贴图 → 参数驱动（无论有无 CAT_motion 动作组）
+    if let Some(root) = model3_path.parent() {
+        for dir in ["resources/left-keys", "resources/right-keys"] {
+            if let Ok(mut rd) = std::fs::read_dir(root.join(dir)) {
+                if rd.next().is_some() {
+                    return true;
+                }
+            }
+        }
+    }
     let Ok(text) = std::fs::read_to_string(model3_path) else {
         return false;
     };

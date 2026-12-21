@@ -708,6 +708,8 @@ app.ticker.add(() => {
 function clearOverlays(): void {
   for (const o of activeOverlays.values()) o.sp.destroy()
   activeOverlays.clear()
+  // 键覆盖贴图缓存是跨模型共享的（键名相同），切模型时必须清空，否则会用上一个模型的贴图
+  keycapTexCache.clear()
 }
 
 // ---------- 布局 ----------
