@@ -106,6 +106,7 @@ pub struct ConfigPatch {
     pub work_end: Option<String>,
     pub work_days: Option<Vec<u8>>,
     pub work_remind_early_min: Option<u32>,
+    pub wechat_notify_enabled: Option<bool>,
 }
 
 #[tauri::command]
@@ -163,6 +164,9 @@ pub fn set_config(
         }
         if let Some(v) = patch.work_remind_early_min {
             c.work_remind_early_min = v.clamp(0, 120);
+        }
+        if let Some(v) = patch.wechat_notify_enabled {
+            c.wechat_notify_enabled = v;
         }
         if let Some(v) = patch.language.as_ref() {
             c.language = v.clone();

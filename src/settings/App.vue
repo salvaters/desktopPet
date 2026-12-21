@@ -43,6 +43,13 @@ const MESSAGES = {
     volume: (v: number) => `音量（${Math.round(v * 100)}%）`,
     autoStart: '开机自启',
     autoStartFail: '开机自启设置失败：',
+    wechatSection: '微信消息提醒',
+    wechatEnabled: '监听微信系统通知',
+    wechatHint: '读取系统通知中心里的微信消息并在宠物窗口弹出提示（macOS 需授予「完全磁盘访问权限」）',
+    wechatCheck: '检查权限',
+    wechatOpenSettings: '打开系统权限设置',
+    wechatGranted: '权限正常 ✓ 可以监听微信通知',
+    wechatDenied: '尚未授权：macOS 请在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中勾选本应用/终端',
     workSection: '上下班作息',
     workEnabled: '启用上下班提醒',
     workStart: '上班时间',
@@ -111,6 +118,13 @@ const MESSAGES = {
     volume: (v: number) => `Volume (${Math.round(v * 100)}%)`,
     autoStart: 'Launch at login',
     autoStartFail: 'Failed to set auto-start: ',
+    wechatSection: 'WeChat notifications',
+    wechatEnabled: 'Watch WeChat system notifications',
+    wechatHint: 'Reads WeChat messages from the system notification center and shows them near the pet (macOS needs Full Disk Access)',
+    wechatCheck: 'Check permission',
+    wechatOpenSettings: 'Open system privacy settings',
+    wechatGranted: 'Permission OK ✓ ready to watch WeChat',
+    wechatDenied: 'Not granted: on macOS enable Full Disk Access for this app/terminal in System Settings → Privacy & Security',
     workSection: 'Work schedule',
     workEnabled: 'Enable work schedule',
     workStart: 'Work start',
@@ -181,6 +195,7 @@ interface AppConfig {
   workEnd: string
   workDays: number[]
   workRemindEarlyMin: number
+  wechatNotifyEnabled: boolean
 }
 
 const models = ref<ModelInfo[]>([])
@@ -303,6 +318,22 @@ async function doEarlyOff() {
   workEarlyOff.value = true
   await emit('pet:work-action', { action: 'early-off' })
   message.value = t.value.workEarlyOffDone
+}
+
+// ---------- 微信消息提醒 ----------
+const wechatStatus = ref('')
+
+async function checkWechatAccess() {
+  try {
+    const ok = await invoke<boolean>('check_notify_access')
+    wechatStatus.value = ok ? t.value.wechatGranted : t.value.wechatDenied
+  } catch (e) {
+    wechatStatus.value = String(e)
+  }
+}
+
+async function openWechatSettings() {
+  await invoke('open_notification_settings')
 }
 
 async function doResumeWork() {
@@ -551,6 +582,23 @@ onMounted(() => {
         <div class="actions">
           <button v-if="!workEarlyOff" class="primary" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</button>
           <button v-else @click="doResumeWork">{{ t.workResumeBtn }}</button>
+        </div>
+      </div>
+
+      <h2>{{ t.wechatSection }}</h2>
+      <div class="row">
+        <label>{{ t.wechatEnabled }}<br /><small class="hint">{{ t.wechatHint }}</small></label>
+        <input
+          type="checkbox"
+          :checked="config.wechatNotifyEnabled"
+          @change="patch({ wechatNotifyEnabled: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ wechatStatus }}</label>
+        <div class="actions">
+          <button @click="checkWechatAccess">{{ t.wechatCheck }}</button>
+          <button class="primary" @click="openWechatSettings">{{ t.wechatOpenSettings }}</button>
         </div>
       </div>
 

@@ -32,6 +32,7 @@ interface AppConfig {
   workEnd: string
   workDays: number[]
   workRemindEarlyMin: number
+  wechatNotifyEnabled: boolean
 }
 
 interface ModelInfo {
@@ -62,6 +63,7 @@ let cfg: AppConfig = {
   workEnd: '18:00',
   workDays: [1, 2, 3, 4, 5],
   workRemindEarlyMin: 10,
+  wechatNotifyEnabled: false,
 }
 
 const app = new PIXI.Application({
@@ -709,6 +711,15 @@ listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload })
     PLUGIN_HUD_TEXT[payload.textKey]?.[cfg.language] ?? payload.textKey,
     payload.durationMs ?? 15000,
   )
+})
+
+// 微信消息提醒（系统通知监听）
+listen<{ title: string; body: string }>('pet:wechat', ({ payload }) => {
+  const zh = cfg.language !== 'en-US'
+  const title = (payload.title ?? '').trim()
+  const body = (payload.body ?? '').trim()
+  const text = [title, body].filter(Boolean).join(zh ? '：' : ': ')
+  if (text) showNotice(`💬 ${text}`, 15000)
 })
 listen<string>('pet:input-error', ({ payload }) => {
   console.warn('[pet] 全局输入监听失败:', payload)

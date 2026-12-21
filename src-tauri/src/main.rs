@@ -6,6 +6,7 @@ mod config;
 mod gamepad;
 mod input;
 mod models;
+mod notify_watch;
 mod overlay;
 mod plugin;
 mod pomodoro;
@@ -161,6 +162,7 @@ fn main() {
             // ---- 番茄钟 + 插件宿主 ----
             pomodoro::init(handle);
             plugin::init(handle);
+            notify_watch::spawn(handle.clone());
 
             // mac 单实例：监听已有实例发来的唤起消息
             #[cfg(target_os = "macos")]
@@ -303,6 +305,8 @@ fn main() {
             pomodoro::pomodoro_stop,
             commands::list_plugins,
             commands::set_plugin_enabled,
+            notify_watch::check_notify_access,
+            notify_watch::open_notification_settings,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

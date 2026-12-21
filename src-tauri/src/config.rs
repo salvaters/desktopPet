@@ -56,6 +56,8 @@ pub struct AppConfig {
     pub work_days: Vec<u8>,
     /// 提前提醒（分钟）：上班前 / 下班前各提前多少分钟提醒（0 = 不提醒）
     pub work_remind_early_min: u32,
+    /// 微信消息提醒（监听系统通知）
+    pub wechat_notify_enabled: bool,
 }
 
 impl Default for AppConfig {
@@ -82,6 +84,7 @@ impl Default for AppConfig {
             work_end: "18:00".into(),
             work_days: vec![1, 2, 3, 4, 5],
             work_remind_early_min: 10,
+            wechat_notify_enabled: false,
         }
     }
 }

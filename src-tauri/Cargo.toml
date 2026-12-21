@@ -15,6 +15,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 按键音效（wav 解码播放）
 rodio = "0.21"
+# macOS 通知中心数据库读取（系统通知监听）
+rusqlite = { version = "0.32", features = ["bundled"] }
+# NSKeyedArchiver plist 解析
+plist = "1"
 # 结构化日志
 tauri-plugin-log = "2"
 log = "0.4"
@@ -43,6 +47,9 @@ windows = { version = "0.58", features = [
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_System_Threading",
   "Win32_System_SystemInformation",
+  "Foundation",
+  "UI_Notifications",
+  "UI_Notifications_Management",
 ] }
 
 [profile.release]
