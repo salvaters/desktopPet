@@ -6,7 +6,7 @@ import { listen } from '@tauri-apps/api/event'
 import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { StateMachine, HoverHide, type AppInfo } from './state'
-import { MODEL_POINTER_CALIB } from './modelCalibration'
+import { MODEL_CALIB } from './modelCalibration'
 
 void attachConsole() // webview console → 日志插件
 // 禁用 WebView 默认右键菜单（右键由原生菜单接管：切换模型 / 设置…）
@@ -652,9 +652,15 @@ app.ticker.add(() => {
   if (currentParamDriven) {
     const core = (m.internalModel as unknown as { coreModel?: CoreModel }).coreModel
     if (core) {
+      // 逐模型校准参数（见 modelCalibration.ts：方向系数 / 手位置 / 键盘手参数）
+      const cal = MODEL_CALIB[currentModelId]
       const sleeping = sm.state === 'sleeping'
-      setNormalizedParam(core, 'CatParamLeftHandDown', !sleeping && now < paw.leftUntil ? 1 : 0)
-      setNormalizedParam(core, 'CatParamRightHandDown', !sleeping && now < paw.rightUntil ? 1 : 0)
+      // 键盘按压手：按模型校准（keyParam 默认 left；主键区→主参数，方向键→另一只）
+      const keySide = cal?.keyParam ?? 'left'
+      const primaryDown = keySide === 'right' ? 'CatParamRightHandDown' : 'CatParamLeftHandDown'
+      const secondaryDown = keySide === 'right' ? 'CatParamLeftHandDown' : 'CatParamRightHandDown'
+      setNormalizedParam(core, primaryDown, !sleeping && now < paw.leftUntil ? 1 : 0)
+      setNormalizedParam(core, secondaryDown, !sleeping && now < paw.rightUntil ? 1 : 0)
 
       // 鼠标手跟随全局指针（BongoCat 归一化：左/上 = +1，右/下 = -1），带阻尼平滑
       const nx = clamp1(1 - 2 * ((cursorGlobal.x - monitorRect.x) / monitorRect.w))
@@ -669,10 +675,8 @@ app.ticker.add(() => {
         pointer.x += (nx - pointer.x) * k
         pointer.y += (ny - pointer.y) * k
       }
-      // 指针方向按模型校准（逐模型测量，见 modelCalibration.ts；默认 -pointer.x / +pointer.y）
-      const cal = MODEL_POINTER_CALIB[currentModelId]
-      setNormalizedParam(core, 'ParamMouseX', (cal?.x ?? -1) * pointer.x)
-      setNormalizedParam(core, 'ParamMouseY', (cal?.y ?? 1) * pointer.y)
+      setNormalizedParam(core, 'ParamMouseX', (cal?.mx ?? -1) * pointer.x)
+      setNormalizedParam(core, 'ParamMouseY', (cal?.my ?? 1) * pointer.y)
       setNormalizedParam(core, 'ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
       setNormalizedParam(core, 'ParamMouseRightDown', mouseBtn.right ? 1 : 0)
 
