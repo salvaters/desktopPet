@@ -46,6 +46,16 @@ pub struct AppConfig {
     pub gamepad_enabled: bool,
     /// 插件开关（id → enabled；缺省条目用插件默认值）
     pub plugin_states: std::collections::HashMap<String, bool>,
+    /// 上下班作息
+    pub work_enabled: bool,
+    /// 上班时间 "HH:MM"
+    pub work_start: String,
+    /// 下班时间 "HH:MM"
+    pub work_end: String,
+    /// 工作日：1=周一 … 7=周日
+    pub work_days: Vec<u8>,
+    /// 提前提醒（分钟）：上班前 / 下班前各提前多少分钟提醒（0 = 不提醒）
+    pub work_remind_early_min: u32,
 }
 
 impl Default for AppConfig {
@@ -67,6 +77,11 @@ impl Default for AppConfig {
             language: "zh-CN".into(),
             gamepad_enabled: false,
             plugin_states: Default::default(),
+            work_enabled: false,
+            work_start: "09:00".into(),
+            work_end: "18:00".into(),
+            work_days: vec![1, 2, 3, 4, 5],
+            work_remind_early_min: 10,
         }
     }
 }

@@ -73,6 +73,15 @@ pub fn fit_window(window: tauri::WebviewWindow, width: f64, height: f64) {
 
 // ---------- 配置 ----------
 
+/// 校验 "HH:MM" 时间字符串
+fn is_hh_mm(s: &str) -> bool {
+    let Some((h, m)) = s.split_once(':') else { return false };
+    match (h.parse::<u32>(), m.parse::<u32>()) {
+        (Ok(h), Ok(m)) => h < 24 && m < 60 && h.to_string().len() <= 2 && m.to_string().len() <= 2,
+        _ => false,
+    }
+}
+
 #[tauri::command]
 pub fn get_config(store: State<'_, Store>) -> AppConfig {
     store.get()
@@ -92,6 +101,11 @@ pub struct ConfigPatch {
     pub pomodoro_break_min: Option<u32>,
     pub language: Option<String>,
     pub gamepad_enabled: Option<bool>,
+    pub work_enabled: Option<bool>,
+    pub work_start: Option<String>,
+    pub work_end: Option<String>,
+    pub work_days: Option<Vec<u8>>,
+    pub work_remind_early_min: Option<u32>,
 }
 
 #[tauri::command]
@@ -127,6 +141,28 @@ pub fn set_config(
         }
         if let Some(v) = patch.pomodoro_break_min {
             c.pomodoro_break_min = v.clamp(1, 60);
+        }
+        if let Some(v) = patch.work_enabled {
+            c.work_enabled = v;
+        }
+        if let Some(v) = patch.work_start.as_ref() {
+            if is_hh_mm(v) {
+                c.work_start = v.clone();
+            }
+        }
+        if let Some(v) = patch.work_end.as_ref() {
+            if is_hh_mm(v) {
+                c.work_end = v.clone();
+            }
+        }
+        if let Some(v) = patch.work_days.as_ref() {
+            let mut d: Vec<u8> = v.iter().copied().filter(|x| (1..=7).contains(x)).collect();
+            d.sort_unstable();
+            d.dedup();
+            c.work_days = d;
+        }
+        if let Some(v) = patch.work_remind_early_min {
+            c.work_remind_early_min = v.clamp(0, 120);
         }
         if let Some(v) = patch.language.as_ref() {
             c.language = v.clone();

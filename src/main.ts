@@ -27,6 +27,11 @@ interface AppConfig {
   pomodoroBreakMin: number
   language: string
   gamepadEnabled: boolean
+  workEnabled: boolean
+  workStart: string
+  workEnd: string
+  workDays: number[]
+  workRemindEarlyMin: number
 }
 
 interface ModelInfo {
@@ -52,6 +57,11 @@ let cfg: AppConfig = {
   pomodoroBreakMin: 5,
   language: 'zh-CN',
   gamepadEnabled: false,
+  workEnabled: false,
+  workStart: '09:00',
+  workEnd: '18:00',
+  workDays: [1, 2, 3, 4, 5],
+  workRemindEarlyMin: 10,
 }
 
 const app = new PIXI.Application({
@@ -638,6 +648,7 @@ listen<string>('pet:model-changed', ({ payload }) => {
 listen<AppConfig>('pet:config-changed', ({ payload }) => {
   cfg = payload
   fit() // 缩放等立即生效
+  updateWorkSchedule(new Date())
 })
 
 // ---------- HUD 徽章（番茄钟 + 插件通知） ----------
@@ -651,7 +662,9 @@ const pomoBadge = document.createElement('div')
 pomoBadge.style.cssText = pillCss
 const pluginBadge = document.createElement('div')
 pluginBadge.style.cssText = pillCss + ';color:#ffd166'
-hudEl.append(pluginBadge, pomoBadge)
+const workBadge = document.createElement('div')
+workBadge.style.cssText = pillCss + ';color:#7ee787'
+hudEl.append(workBadge, pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
 
 function fmtSecs(s: number): string {
@@ -683,18 +696,124 @@ const PLUGIN_HUD_TEXT: Record<string, Record<string, string>> = {
   },
 }
 let pluginHideTimer = 0
-listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload }) => {
-  pluginBadge.textContent =
-    PLUGIN_HUD_TEXT[payload.textKey]?.[cfg.language] ?? payload.textKey
+function showNotice(text: string, durationMs = 12000): void {
+  pluginBadge.textContent = text
   pluginBadge.style.display = 'block'
   window.clearTimeout(pluginHideTimer)
   pluginHideTimer = window.setTimeout(() => {
     pluginBadge.style.display = 'none'
-  }, payload.durationMs ?? 15000)
+  }, durationMs)
+}
+listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload }) => {
+  showNotice(
+    PLUGIN_HUD_TEXT[payload.textKey]?.[cfg.language] ?? payload.textKey,
+    payload.durationMs ?? 15000,
+  )
 })
 listen<string>('pet:input-error', ({ payload }) => {
   console.warn('[pet] 全局输入监听失败:', payload)
 })
+
+// ---------- 上下班作息（工作时段提醒 / 状态徽章 / 提前下班） ----------
+
+const WORK_EARLY_OFF_KEY = 'workEarlyOffDate'
+const workSeen = new Set<string>() // `${date}:${event}` 每日去重
+
+function workTodayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function parseHm(v: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v.trim())
+  if (!m) return null
+  const h = Number(m[1])
+  const mm = Number(m[2])
+  if (h > 23 || mm > 59) return null
+  return h * 60 + mm
+}
+
+function fmtRemain(mins: number): string {
+  const zh = cfg.language !== 'en-US'
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (zh) return h > 0 ? `${h}小时${m}分` : `${m}分`
+  return h > 0 ? `${h}h ${m}m` : `${m}m`
+}
+
+function updateWorkSchedule(now: Date): void {
+  const zh = cfg.language !== 'en-US'
+  const start = parseHm(cfg.workStart)
+  const end = parseHm(cfg.workEnd)
+  if (!cfg.workEnabled || start === null || end === null || start >= end) {
+    workBadge.style.display = 'none'
+    return
+  }
+  const date = workTodayKey(now)
+  for (const k of [...workSeen]) if (!k.startsWith(`${date}:`)) workSeen.delete(k)
+  const markOnce = (k: string): boolean => {
+    const key = `${date}:${k}`
+    if (workSeen.has(key)) return false
+    workSeen.add(key)
+    return true
+  }
+  const setBadge = (text: string): void => {
+    workBadge.textContent = text
+    workBadge.style.display = 'block'
+  }
+  const day = ((now.getDay() + 6) % 7) + 1 // 1=周一 … 7=周日
+  if (!cfg.workDays.includes(day)) {
+    setBadge(zh ? '今日休息日' : 'Day off')
+    return
+  }
+  if (localStorage.getItem(WORK_EARLY_OFF_KEY) === date) {
+    setBadge(zh ? '已提前下班' : 'Left early')
+    return
+  }
+  const t = now.getHours() * 60 + now.getMinutes()
+  const early = cfg.workRemindEarlyMin
+  if (t < start) {
+    setBadge((zh ? '距上班 ' : 'Work in ') + fmtRemain(start - t))
+    if (early > 0 && t >= start - early && markOnce('soon-start')) {
+      showNotice(
+        zh
+          ? `还有 ${start - t} 分钟上班，准备开工啦`
+          : `${start - t} min until work starts`,
+      )
+    }
+  } else if (t < end) {
+    setBadge((zh ? '工作中 · 距下班 ' : 'Working · ends in ') + fmtRemain(end - t))
+    if (markOnce('start')) {
+      showNotice(zh ? '上班啦！今天也加油 ☕' : 'Work time — let’s go ☕')
+    }
+    if (early > 0 && t >= end - early && markOnce('soon-end')) {
+      showNotice(
+        zh
+          ? `还有 ${end - t} 分钟下班，准备收尾`
+          : `${end - t} min until work ends`,
+      )
+    }
+  } else {
+    setBadge(zh ? '已下班' : 'Off work')
+    if (markOnce('end')) {
+      showNotice(zh ? '下班啦！好好休息 🎉' : 'Work’s done — enjoy your evening 🎉')
+    }
+  }
+}
+
+listen<{ action: string }>('pet:work-action', ({ payload }) => {
+  const date = workTodayKey()
+  const zh = cfg.language !== 'en-US'
+  if (payload.action === 'early-off') {
+    localStorage.setItem(WORK_EARLY_OFF_KEY, date)
+    showNotice(zh ? '已提前下班，今天辛苦啦 ~' : 'Left work early — rest well!')
+  } else if (payload.action === 'resume') {
+    localStorage.removeItem(WORK_EARLY_OFF_KEY)
+    showNotice(zh ? '已恢复上下班作息' : 'Today’s schedule resumed')
+  }
+  updateWorkSchedule(new Date())
+})
+
+setInterval(() => updateWorkSchedule(new Date()), 1000)
 
 // FPS 分档巡检
 setInterval(() => {
@@ -975,6 +1094,7 @@ async function boot(): Promise<void> {
   }
   await loadModel(cfg.activeModel)
   if (!model) showFatal('模型未加载（loadModel 内部失败，见上方/控制台日志）')
+  updateWorkSchedule(new Date())
 }
 
 window.addEventListener('resize', () => {

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { convertFileSrc } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { listen, emit } from '@tauri-apps/api/event'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart'
 import { check } from '@tauri-apps/plugin-updater'
@@ -43,6 +43,19 @@ const MESSAGES = {
     volume: (v: number) => `音量（${Math.round(v * 100)}%）`,
     autoStart: '开机自启',
     autoStartFail: '开机自启设置失败：',
+    workSection: '上下班作息',
+    workEnabled: '启用上下班提醒',
+    workStart: '上班时间',
+    workEnd: '下班时间',
+    workDays: '工作日',
+    workEarly: '提前提醒（分钟）',
+    workEarlyHint: '上下班前提前 N 分钟提醒（0 = 不提醒）',
+    workDaysShort: ['一', '二', '三', '四', '五', '六', '日'],
+    workNow: '今日操作',
+    workEarlyOffBtn: '提前下班（今天）',
+    workResumeBtn: '恢复今日作息',
+    workEarlyOffDone: '已提前下班（今日生效）',
+    workResumed: '已恢复今日作息',
     pomoSection: '番茄钟',
     workMin: '专注时长（分钟）',
     breakMin: '休息时长（分钟）',
@@ -98,6 +111,19 @@ const MESSAGES = {
     volume: (v: number) => `Volume (${Math.round(v * 100)}%)`,
     autoStart: 'Launch at login',
     autoStartFail: 'Failed to set auto-start: ',
+    workSection: 'Work schedule',
+    workEnabled: 'Enable work schedule',
+    workStart: 'Work start',
+    workEnd: 'Work end',
+    workDays: 'Work days',
+    workEarly: 'Early reminder (min)',
+    workEarlyHint: 'Remind N minutes before start/end (0 = off)',
+    workDaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    workNow: 'Today',
+    workEarlyOffBtn: 'Leave work early (today)',
+    workResumeBtn: 'Resume today schedule',
+    workEarlyOffDone: 'Left work early (today)',
+    workResumed: 'Today schedule resumed',
     pomoSection: 'Pomodoro',
     workMin: 'Focus length (min)',
     breakMin: 'Break length (min)',
@@ -150,6 +176,11 @@ interface AppConfig {
   pomodoroBreakMin: number
   language: string
   gamepadEnabled: boolean
+  workEnabled: boolean
+  workStart: string
+  workEnd: string
+  workDays: number[]
+  workRemindEarlyMin: number
 }
 
 const models = ref<ModelInfo[]>([])
@@ -249,6 +280,36 @@ async function pomodoroStart() {
 
 async function pomodoroStop() {
   await invoke('pomodoro_stop')
+}
+
+// ---------- 上下班作息 ----------
+const workEarlyOff = ref(localStorage.getItem('workEarlyOffDate') === todayKeyForSettings())
+
+function todayKeyForSettings(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+async function toggleWorkDay(day: number, on: boolean) {
+  if (!config.value) return
+  const set = new Set(config.value.workDays)
+  if (on) set.add(day)
+  else set.delete(day)
+  await patch({ workDays: [...set].sort((a, b) => a - b) })
+}
+
+async function doEarlyOff() {
+  localStorage.setItem('workEarlyOffDate', todayKeyForSettings())
+  workEarlyOff.value = true
+  await emit('pet:work-action', { action: 'early-off' })
+  message.value = t.value.workEarlyOffDone
+}
+
+async function doResumeWork() {
+  localStorage.removeItem('workEarlyOffDate')
+  workEarlyOff.value = false
+  await emit('pet:work-action', { action: 'resume' })
+  message.value = t.value.workResumed
 }
 
 // ---------- 检查更新 ----------
@@ -437,6 +498,62 @@ onMounted(() => {
         />
       </div>
 
+      <h2>{{ t.workSection }}</h2>
+      <div class="row">
+        <label>{{ t.workEnabled }}</label>
+        <input
+          type="checkbox"
+          :checked="config.workEnabled"
+          @change="patch({ workEnabled: ($event.target as HTMLInputElement).checked })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.workStart }}</label>
+        <input
+          type="time"
+          :value="config.workStart"
+          @change="patch({ workStart: ($event.target as HTMLInputElement).value })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.workEnd }}</label>
+        <input
+          type="time"
+          :value="config.workEnd"
+          @change="patch({ workEnd: ($event.target as HTMLInputElement).value })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.workDays }}</label>
+        <div class="actions">
+          <label v-for="d in 7" :key="d" class="day">
+            <input
+              type="checkbox"
+              :checked="config.workDays.includes(d)"
+              @change="toggleWorkDay(d, ($event.target as HTMLInputElement).checked)"
+            />
+            {{ t.workDaysShort[d - 1] }}
+          </label>
+        </div>
+      </div>
+      <div class="row">
+        <label>{{ t.workEarly }}<br /><small class="hint">{{ t.workEarlyHint }}</small></label>
+        <input
+          type="number"
+          min="0"
+          max="120"
+          :value="config.workRemindEarlyMin"
+          @change="patch({ workRemindEarlyMin: Number(($event.target as HTMLInputElement).value) })"
+        />
+      </div>
+      <div class="row">
+        <label>{{ t.workNow }}</label>
+        <div class="actions">
+          <button v-if="!workEarlyOff" class="primary" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</button>
+          <button v-else @click="doResumeWork">{{ t.workResumeBtn }}</button>
+        </div>
+      </div>
+
       <h2>{{ t.pomoSection }}</h2>
       <div class="row">
         <label>{{ t.workMin }}</label>
@@ -610,6 +727,18 @@ section {
 .actions {
   display: flex;
   gap: 8px;
+  align-items: center;
+}
+.day {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.hint {
+  color: #9a9ba2;
+  font-weight: 400;
 }
 button {
   border: 1px solid #d9dade;
