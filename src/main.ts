@@ -196,6 +196,78 @@ function alignOverlay(sp: PIXI.Sprite, m: Live2DModel): void {
   alignToCanvas(sp, m)
 }
 
+// ---------- 合成字母气泡（模型键贴图无气泡 / 缺键贴图时兜底） ----------
+
+interface ActiveBubble {
+  node: PIXI.Container
+  fx: number
+  fy: number
+  releasedAt: number | null
+}
+const activeBubbles = new Map<string, ActiveBubble>()
+/** 气泡在画布中的锚点（0-1，与其他模型自带的气泡位置一致：头部左上方） */
+const BUBBLE_FX = 0.155
+const BUBBLE_FY = 0.225
+
+/** Web code → 气泡显示的文字 */
+function keyLabel(code: string): string {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3)
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5)
+  const map: Record<string, string> = {
+    Space: '␣', Enter: '↵', Backspace: '⌫', Tab: '⇥', Escape: 'Esc', CapsLock: 'Caps',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
+    Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`',
+  }
+  if (map[code]) return map[code]
+  if (code.startsWith('Shift')) return '⇧'
+  if (code.startsWith('Control')) return 'Ctrl'
+  if (code.startsWith('Alt')) return 'Alt'
+  if (code.startsWith('Meta')) return '⌘'
+  if (/^Numpad[0-9]$/.test(code)) return code.slice(6)
+  return code.replace(/^(F\d+|.*)$/, (x) => (x.length > 4 ? x.slice(0, 4) : x))
+}
+
+function placeBubble(b: ActiveBubble, m: Live2DModel): void {
+  const sx = m.scale.x
+  const sy = m.scale.y
+  const canvasW = m.width / sx
+  const canvasH = m.height / sy
+  b.node.scale.set(sx)
+  b.node.position.set(m.x + b.fx * canvasW * sx, m.y + b.fy * canvasH * sy)
+}
+
+function showBubble(code: string, m: Live2DModel): void {
+  if (!overlayLayer) return
+  const existing = activeBubbles.get(code)
+  if (existing) {
+    existing.releasedAt = null
+    return
+  }
+  const canvasW = m.width / m.scale.x
+  const canvasH = m.height / m.scale.y
+  const R = Math.min(canvasW, canvasH) * 0.075
+  const node = new PIXI.Container()
+  const g = new PIXI.Graphics()
+  g.beginFill(0xffffff, 1).lineStyle(R * 0.09, 0x2b2b2b, 1).drawCircle(0, 0, R).endFill()
+  node.addChild(g)
+  const label = keyLabel(code)
+  const fs =
+    label.length <= 1 ? R * 1.15 : label.length === 2 ? R * 0.95 : label.length === 3 ? R * 0.75 : R * 0.6
+  const t = new PIXI.Text(label, {
+    fontFamily: '-apple-system, "Helvetica Neue", "PingFang SC", Arial, sans-serif',
+    fontSize: fs,
+    fontWeight: '700',
+    fill: 0x2b2b2b,
+  })
+  t.anchor.set(0.5, 0.5)
+  node.addChild(t)
+  overlayLayer.addChild(node)
+  const b: ActiveBubble = { node, fx: BUBBLE_FX, fy: BUBBLE_FY, releasedAt: null }
+  placeBubble(b, m)
+  activeBubbles.set(code, b)
+}
+
 // 模型背景层（resources/background.png：键盘/鼠标垫底图，绘制在模型下方）
 let bgSprite: PIXI.Sprite | null = null
 
@@ -257,15 +329,35 @@ function onKey(code: string, down: boolean): void {
       return
     }
     void (async () => {
-      const tex = await keycapTex(code, side)
       const m = model
-      if (!tex || !overlayLayer || !m) return
-      const sp = new PIXI.Sprite(tex)
-      alignOverlay(sp, m)
-      overlayLayer.addChild(sp)
-      const prev = activeOverlays.get(key)
-      if (prev) prev.sp.destroy()
-      activeOverlays.set(key, { sp, releasedAt: null })
+      if (!m || !overlayLayer) return
+      const cal = MODEL_CALIB[currentModelId]
+      const tex = await keycapTex(code, side)
+      if (model !== m) return
+      let spriteTex: PIXI.Texture | null = tex
+      // 缺键贴图：借本模型的无气泡手图兜底（仅无气泡模型，避免把别的键气泡带进来）
+      if (!spriteTex && cal?.bubble === false && cal.handFallback) {
+        try {
+          spriteTex = await PIXI.Texture.fromURL(
+            `${currentDirUrl}resources/${side}-keys/${encodeURIComponent(cal.handFallback)}`,
+          )
+        } catch {
+          spriteTex = null
+        }
+      }
+      if (model !== m) return
+      if (spriteTex && overlayLayer) {
+        const sp = new PIXI.Sprite(spriteTex)
+        alignOverlay(sp, m)
+        overlayLayer.addChild(sp)
+        const prev = activeOverlays.get(key)
+        if (prev) prev.sp.destroy()
+        activeOverlays.set(key, { sp, releasedAt: null })
+      }
+      // 模型自带贴图没有字母气泡、或整张键图缺失 → 合成一个字母气泡
+      if (cal?.bubble === false || !tex) {
+        showBubble(code, m)
+      }
     })()
     return
   }
@@ -274,6 +366,10 @@ function onKey(code: string, down: boolean): void {
   const existing = activeOverlays.get(key)
   if (existing && existing.releasedAt === null) {
     existing.releasedAt = Date.now()
+  }
+  const bubble = activeBubbles.get(code)
+  if (bubble && bubble.releasedAt === null) {
+    bubble.releasedAt = Date.now()
   }
 }
 
@@ -703,11 +799,23 @@ app.ticker.add(() => {
       o.sp.alpha = 1 - age / 150
     }
   }
+  for (const [code, b] of activeBubbles) {
+    if (b.releasedAt === null) continue
+    const age = now - b.releasedAt
+    if (age > 150) {
+      b.node.destroy({ children: true })
+      activeBubbles.delete(code)
+    } else {
+      b.node.alpha = 1 - age / 150
+    }
+  }
 })
 
 function clearOverlays(): void {
   for (const o of activeOverlays.values()) o.sp.destroy()
   activeOverlays.clear()
+  for (const b of activeBubbles.values()) b.node.destroy({ children: true })
+  activeBubbles.clear()
   // 键覆盖贴图缓存是跨模型共享的（键名相同），切模型时必须清空，否则会用上一个模型的贴图
   keycapTexCache.clear()
 }
@@ -796,6 +904,7 @@ function layout(): void {
   m.x = (window.innerWidth - boxW * s) / 2 - b.minX * s
   m.y = window.innerHeight - WINDOW_PAD_BOTTOM - b.maxY * s
   for (const o of activeOverlays.values()) alignOverlay(o.sp, m)
+  for (const b of activeBubbles.values()) placeBubble(b, m)
   if (bgSprite) alignToCanvas(bgSprite, m)
 }
 
