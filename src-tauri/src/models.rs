@@ -36,6 +36,80 @@ pub struct ModelInfo {
     pub parameter_driven: bool,
 }
 
+/// 随安装包内置的模型目录（打包后位于 resource_dir/models；开发时为 src-tauri/models）
+pub fn bundled_models_dir(app: &AppHandle) -> Option<PathBuf> {
+    if let Ok(rd) = app.path().resource_dir() {
+        for cand in [rd.join("models"), rd.join("_up_").join("models")] {
+            if cand.is_dir() {
+                return Some(cand);
+            }
+        }
+    }
+    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("models");
+    if dev.is_dir() {
+        return Some(dev);
+    }
+    None
+}
+
+/// 首次运行：把安装包内置的模型释放到本地模型目录（已存在的不覆盖）。
+/// 返回新释放的模型数量。
+pub fn seed_bundled_models(app: &AppHandle) -> usize {
+    let Some(src_root) = bundled_models_dir(app) else {
+        return 0;
+    };
+    let Some(dest_root) = models_dir(app) else {
+        return 0;
+    };
+    if std::fs::create_dir_all(&dest_root).is_err() {
+        return 0;
+    }
+    let Ok(entries) = std::fs::read_dir(&src_root) else {
+        return 0;
+    };
+    let mut copied = 0usize;
+    for e in entries.flatten() {
+        let src = e.path();
+        if !src.is_dir() {
+            continue;
+        }
+        let Some(name) = src.file_name() else {
+            continue;
+        };
+        let dest = dest_root.join(name);
+        if dest.is_dir() {
+            continue; // 已存在（含用户自己导入同 id 模型）
+        }
+        let tmp = dest_root.join(format!(".seed-{}", name.to_string_lossy()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        if copy_dir_recursive(&src, &tmp).is_ok() && std::fs::rename(&tmp, &dest).is_ok() {
+            copied += 1;
+        } else {
+            let _ = std::fs::remove_dir_all(&tmp);
+        }
+    }
+    copied
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for e in std::fs::read_dir(src)? {
+        let e = e?;
+        let name = e.file_name();
+        if name == ".DS_Store" {
+            continue;
+        }
+        let sp = e.path();
+        let dp = dst.join(&name);
+        if sp.is_dir() {
+            copy_dir_recursive(&sp, &dp)?;
+        } else {
+            std::fs::copy(&sp, &dp)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn models_dir(app: &AppHandle) -> Option<PathBuf> {
     Some(app.path().app_data_dir().ok()?.join("models"))
 }

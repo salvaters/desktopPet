@@ -399,6 +399,9 @@ onMounted(() => {
   void listen<PomodoroStatus>('pet:pomodoro', ({ payload }) => {
     pomodoroStatus.value = payload
   })
+  void listen<number>('pet:models-seeded', () => {
+    void refresh()
+  })
   void listen<{ count: number }>('pet:typing-stats', ({ payload }) => {
     typingCount.value = payload.count
   })

@@ -15,7 +15,7 @@ mod sound;
 use std::sync::{Mutex, OnceLock};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 /// mac 单实例守卫：绑定成功 = 首个实例；失败 = 已有实例在跑
 #[cfg(target_os = "macos")]
@@ -163,6 +163,18 @@ fn main() {
             pomodoro::init(handle);
             plugin::init(handle);
             notify_watch::spawn(handle.clone());
+
+            // 首次运行：释放安装包内置模型到本地模型目录（后台线程，不阻塞启动）
+            {
+                let h = handle.clone();
+                std::thread::spawn(move || {
+                    let n = models::seed_bundled_models(&h);
+                    if n > 0 {
+                        log::info!("[models] 已释放内置模型 {n} 个");
+                        let _ = h.emit("pet:models-seeded", n);
+                    }
+                });
+            }
 
             // mac 单实例：监听已有实例发来的唤起消息
             #[cfg(target_os = "macos")]
