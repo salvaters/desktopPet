@@ -6,6 +6,7 @@ import { listen } from '@tauri-apps/api/event'
 import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { StateMachine, HoverHide, type AppInfo } from './state'
+import { MODEL_POINTER_CALIB } from './modelCalibration'
 
 void attachConsole() // webview console → 日志插件
 // 禁用 WebView 默认右键菜单（右键由原生菜单接管：切换模型 / 设置…）
@@ -78,6 +79,7 @@ let loadSeq = 0 // 模型加载序号（防并发切换的旧结果覆盖新模�
 
 // ---------- 参数驱动爪动画 + 键覆盖贴图层（BongoCat 模型） ----------
 
+let currentModelId = ''
 let currentParamDriven = false
 let currentDirUrl = ''
 let overlayLayer: PIXI.Container | null = null
@@ -380,6 +382,7 @@ async function loadModel(id: string): Promise<void> {
     }
     const old = model
     model = next
+    currentModelId = info.id
     currentParamDriven = info.parameterDriven
     currentDirUrl = dirUrl
     petRoot.addChild(model)
@@ -666,9 +669,10 @@ app.ticker.add(() => {
         pointer.x += (nx - pointer.x) * k
         pointer.y += (ny - pointer.y) * k
       }
-      // 该模型素材的 ParamMouseX 方向与 BongoCat 归一化相反（+ 值手往左），取反
-      setNormalizedParam(core, 'ParamMouseX', -pointer.x)
-      setNormalizedParam(core, 'ParamMouseY', pointer.y)
+      // 指针方向按模型校准（逐模型测量，见 modelCalibration.ts；默认 -pointer.x / +pointer.y）
+      const cal = MODEL_POINTER_CALIB[currentModelId]
+      setNormalizedParam(core, 'ParamMouseX', (cal?.x ?? -1) * pointer.x)
+      setNormalizedParam(core, 'ParamMouseY', (cal?.y ?? 1) * pointer.y)
       setNormalizedParam(core, 'ParamMouseLeftDown', mouseBtn.left ? 1 : 0)
       setNormalizedParam(core, 'ParamMouseRightDown', mouseBtn.right ? 1 : 0)
 

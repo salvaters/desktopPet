@@ -174,22 +174,6 @@ pub fn list_models(app: AppHandle, store: State<'_, Store>) -> Vec<ModelInfo> {
 }
 
 #[tauri::command]
-pub async fn import_model(app: AppHandle, path: String) -> Result<ModelInfo, String> {
-    // zip 解压 + 大纹理降采样是秒级 CPU 活，丢到阻塞线程池
-    tauri::async_runtime::spawn_blocking(move || {
-        let info = models::import_zip(&app, &path)?;
-        {
-            let store = app.state::<Store>();
-            store.update(|c| c.active_model = info.id.clone())?;
-        }
-        let _ = app.emit("pet:model-changed", &info.id);
-        Ok(info)
-    })
-    .await
-    .map_err(|e| format!("导入线程异常: {e}"))?
-}
-
-#[tauri::command]
 pub fn activate_model(app: AppHandle, id: String) -> Result<(), String> {
     activate_model_inner(&app, &id)
 }

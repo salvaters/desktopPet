@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { open } from '@tauri-apps/plugin-dialog'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { attachConsole } from '@tauri-apps/plugin-log'
@@ -16,10 +15,6 @@ const MESSAGES = {
   'zh-CN': {
     title: '桌宠设置',
     models: '模型',
-    importBtn: '导入模型包（.zip）',
-    importing: '导入中…',
-    importOk: (n: string) => `已导入：${n}`,
-    importFail: '导入失败：',
     switchFail: '切换失败：',
     removeFail: '删除失败：',
     inUse: '使用中',
@@ -75,10 +70,6 @@ const MESSAGES = {
   'en-US': {
     title: 'Desktop Pet Settings',
     models: 'Models',
-    importBtn: 'Import model package (.zip)',
-    importing: 'Importing…',
-    importOk: (n: string) => `Imported: ${n}`,
-    importFail: 'Import failed: ',
     switchFail: 'Switch failed: ',
     removeFail: 'Remove failed: ',
     inUse: 'Active',
@@ -163,32 +154,12 @@ interface AppConfig {
 
 const models = ref<ModelInfo[]>([])
 const config = ref<AppConfig | null>(null)
-const busy = ref(false)
 const message = ref('')
 
 async function refresh() {
   models.value = await invoke<ModelInfo[]>('list_models')
   config.value = await invoke<AppConfig>('get_config')
   plugins.value = await invoke<PluginInfo[]>('list_plugins')
-}
-
-async function importModel() {
-  const file = await open({
-    multiple: false,
-    filters: [{ name: t.value.importBtn, extensions: ['zip'] }],
-  })
-  if (!file) return
-  busy.value = true
-  message.value = ''
-  try {
-    const info = await invoke<ModelInfo>('import_model', { path: file })
-    message.value = t.value.importOk(info.name)
-    await refresh()
-  } catch (e) {
-    message.value = `${t.value.importFail}${e}`
-  } finally {
-    busy.value = false
-  }
 }
 
 async function activate(id: string) {
@@ -353,9 +324,6 @@ onMounted(() => {
     <section>
       <div class="section-head">
         <h2>{{ t.models }}</h2>
-        <button class="primary" :disabled="busy" @click="importModel">
-          {{ busy ? t.importing : t.importBtn }}
-        </button>
       </div>
       <p v-if="message" class="message">{{ message }}</p>
       <ul class="model-list">

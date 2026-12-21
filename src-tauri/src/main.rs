@@ -130,7 +130,6 @@ fn main() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
-        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -298,7 +297,6 @@ fn main() {
             commands::get_config,
             commands::set_config,
             commands::list_models,
-            commands::import_model,
             commands::activate_model,
             commands::delete_model,
             pomodoro::pomodoro_start,
