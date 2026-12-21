@@ -256,12 +256,13 @@ pub fn show_pet_menu(app: AppHandle, window: tauri::WebviewWindow) {
         } else {
             m.name.clone()
         };
+        // 参数顺序: (manager, id, text, enabled, checked, accelerator)
         if let Ok(item) = CheckMenuItem::with_id(
             &app,
             format!("ctx-model:{}", m.id),
             label,
-            m.active,
             true,
+            m.active,
             None::<&str>,
         ) {
             model_items.push(item);
