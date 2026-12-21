@@ -67,8 +67,8 @@ for (const p of PLATFORMS) {
 }
 
 if (Object.keys(platforms).length === 0) {
-  console.error('没有任何平台的更新工件，中止')
-  process.exit(1)
+  // 未配置签名密钥时没有可用的更新工件：仍写一个空的 latest.json（不阻塞发布）
+  console.warn('没有任何带签名的更新工件，latest.json 将不包含任何平台')
 }
 
 const latest = {
