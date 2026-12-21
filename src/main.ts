@@ -235,15 +235,15 @@ function onKey(code: string, down: boolean): void {
   const side = handSide(code)
   if (!side) return
 
-  // motion 驱动模型（Hiyori 等）：仅更新节奏
-  if (!currentParamDriven) {
-    if (down) {
-      const until = Date.now() + PAW_HOLD_MS
-      if (side === 'left') paw.leftUntil = until
-      else paw.rightUntil = until
-    }
-    return
+  // 爪子按下计时（参数驱动模型 → CatParamLeft/RightHandDown；motion 模型节奏用）
+  if (down) {
+    const until = Date.now() + PAW_HOLD_MS
+    if (side === 'left') paw.leftUntil = until
+    else paw.rightUntil = until
   }
+
+  // motion 驱动模型（Hiyori 等）：无键覆盖层，到此为止
+  if (!currentParamDriven) return
 
   if (!overlayLayer) return
   const key = `${side}:${code}`
