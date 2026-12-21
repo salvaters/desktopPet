@@ -107,6 +107,7 @@ pub struct ConfigPatch {
     pub work_days: Option<Vec<u8>>,
     pub work_remind_early_min: Option<u32>,
     pub wechat_notify_enabled: Option<bool>,
+    pub pet_name: Option<String>,
 }
 
 #[tauri::command]
@@ -168,6 +169,9 @@ pub fn set_config(
         if let Some(v) = patch.wechat_notify_enabled {
             c.wechat_notify_enabled = v;
         }
+        if let Some(v) = patch.pet_name.as_ref() {
+            c.pet_name = v.trim().chars().take(20).collect();
+        }
         if let Some(v) = patch.language.as_ref() {
             c.language = v.clone();
         }
@@ -194,6 +198,22 @@ pub fn set_config(
     // 立即应用窗口侧效果
     if let Some(v) = patch.always_on_top {
         crate::overlay::apply_always_on_top(&app, v);
+    }
+    // 昵称变更：同步窗口标题与托盘提示
+    if let Some(name) = patch.pet_name.as_ref() {
+        let name = name.trim();
+        if !name.is_empty() {
+            if let Some(w) = app.get_webview_window("pet") {
+                let _ = w.set_title(name);
+            }
+            if let Some(st) = app.try_state::<crate::TrayState>() {
+                if let Ok(g) = st.0.lock() {
+                    if let Some(t) = g.as_ref() {
+                        let _ = t.set_tooltip(Some(name));
+                    }
+                }
+            }
+        }
     }
     if let Some(v) = patch.sound_enabled {
         crate::sound::set_enabled(&app, v);

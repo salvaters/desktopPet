@@ -33,6 +33,7 @@ interface AppConfig {
   workDays: number[]
   workRemindEarlyMin: number
   wechatNotifyEnabled: boolean
+  petName: string
 }
 
 interface ModelInfo {
@@ -64,6 +65,7 @@ let cfg: AppConfig = {
   workDays: [1, 2, 3, 4, 5],
   workRemindEarlyMin: 10,
   wechatNotifyEnabled: false,
+  petName: '桌宠',
 }
 
 const app = new PIXI.Application({
@@ -699,7 +701,9 @@ const PLUGIN_HUD_TEXT: Record<string, Record<string, string>> = {
 }
 let pluginHideTimer = 0
 function showNotice(text: string, durationMs = 12000): void {
-  pluginBadge.textContent = text
+  // 带桌宠昵称前缀：如「小喵：上班啦！…」
+  const name = (cfg.petName ?? '').trim()
+  pluginBadge.textContent = name ? `${name}${cfg.language === 'en-US' ? ': ' : '：'}${text}` : text
   pluginBadge.style.display = 'block'
   window.clearTimeout(pluginHideTimer)
   pluginHideTimer = window.setTimeout(() => {

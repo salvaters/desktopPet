@@ -196,6 +196,9 @@ fn main() {
             let win = app
                 .get_webview_window("pet")
                 .expect("pet window missing");
+            if !active_cfg.pet_name.trim().is_empty() {
+                let _ = win.set_title(active_cfg.pet_name.trim());
+            }
             if let Some(ws) = config::load_window_state(handle) {
                 // 校验恢复位置是否仍在某个屏幕内（显示器拔掉/分辨率变化后旧坐标会越界）
                 let monitors = win.available_monitors().unwrap_or_default();
@@ -257,6 +260,9 @@ fn main() {
                 }
             }
             let tray_icon = tray.build(app)?;
+            if !active_cfg.pet_name.trim().is_empty() {
+                let _ = tray_icon.set_tooltip(Some(active_cfg.pet_name.trim()));
+            }
             if let Some(state) = app.try_state::<TrayState>() {
                 *state.0.lock().unwrap() = Some(tray_icon);
             }

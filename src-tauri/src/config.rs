@@ -58,6 +58,8 @@ pub struct AppConfig {
     pub work_remind_early_min: u32,
     /// 微信消息提醒（监听系统通知）
     pub wechat_notify_enabled: bool,
+    /// 桌宠昵称（用于提示消息前缀、窗口标题、托盘提示）
+    pub pet_name: String,
 }
 
 impl Default for AppConfig {
@@ -85,6 +87,7 @@ impl Default for AppConfig {
             work_days: vec![1, 2, 3, 4, 5],
             work_remind_early_min: 10,
             wechat_notify_enabled: false,
+            pet_name: "桌宠".into(),
         }
     }
 }

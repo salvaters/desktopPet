@@ -23,6 +23,8 @@ const MESSAGES = {
     use: '启用',
     remove: '删除',
     windowSection: '窗口',
+    petName: '桌宠昵称',
+    petNamePlaceholder: '例如：小喵',
     alwaysOnTop: '窗口置顶',
     clickThrough: '鼠标穿透（宠物以外区域）',
     hoverHide: (s: number) => `悬停隐藏（鼠标停在宠物上 ${s}s 后淡出）`,
@@ -98,6 +100,8 @@ const MESSAGES = {
     use: 'Use',
     remove: 'Remove',
     windowSection: 'Window',
+    petName: 'Pet nickname',
+    petNamePlaceholder: 'e.g. Kitty',
     alwaysOnTop: 'Always on top',
     clickThrough: 'Click-through (outside the pet)',
     hoverHide: (s: number) => `Hide on hover (fade after ${s}s)`,
@@ -196,6 +200,7 @@ interface AppConfig {
   workDays: number[]
   workRemindEarlyMin: number
   wechatNotifyEnabled: boolean
+  petName: string
 }
 
 const models = ref<ModelInfo[]>([])
@@ -442,6 +447,16 @@ onMounted(() => {
 
     <section v-if="config">
       <h2>{{ t.windowSection }}</h2>
+      <div class="row">
+        <label>{{ t.petName }}</label>
+        <input
+          type="text"
+          maxlength="20"
+          :placeholder="t.petNamePlaceholder"
+          :value="config.petName"
+          @change="patch({ petName: ($event.target as HTMLInputElement).value })"
+        />
+      </div>
       <div class="row">
         <label>{{ t.alwaysOnTop }}</label>
         <input
@@ -831,6 +846,7 @@ input[type='number'] {
   width: 80px;
 }
 select,
+input[type='text'],
 input[type='number'] {
   background: #ffffff;
   color: #2b2c30;
