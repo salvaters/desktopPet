@@ -60,7 +60,7 @@ fn frontmost_app() -> Option<AppInfo> {
 
 #[cfg(target_os = "windows")]
 fn frontmost_app() -> Option<AppInfo> {
-    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::Foundation::{BOOL, CloseHandle};
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
         PROCESS_QUERY_LIMITED_INFORMATION,
@@ -75,16 +75,23 @@ fn frontmost_app() -> Option<AppInfo> {
             return None;
         }
         let mut pid = 0u32;
-        GetWindowThreadProcessId(hwnd, &mut pid);
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
         if pid == 0 {
             return None;
         }
 
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, BOOL::from(false), pid).ok()?;
         let mut buf = [0u16; 1024];
         let mut size = buf.len() as u32;
         let mut exe = String::new();
-        if QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, &mut buf, &mut size).is_ok() {
+        if QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            windows::core::PWSTR(buf.as_mut_ptr()),
+            &mut size,
+        )
+        .is_ok()
+        {
             let full = String::from_utf16_lossy(&buf[..size as usize]);
             exe = full.rsplit(['\\', '/']).next().unwrap_or(&full).to_string();
         }

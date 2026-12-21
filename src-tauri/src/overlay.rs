@@ -45,7 +45,7 @@ pub fn spawn_topmost_watcher(app: AppHandle) {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindow, GetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
-        GW_HWNDPREV, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_FLAGS,
+        GW_HWNDPREV, HWND_TOPMOST, SET_WINDOW_POS_FLAGS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         WS_EX_TOPMOST,
     };
 
@@ -77,7 +77,7 @@ pub fn spawn_topmost_watcher(app: AppHandle) {
             let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             let topmost = WS_EX_TOPMOST.0 as isize;
             if ex & topmost == 0 || !window_is_above(fg, hwnd) {
-                let flags: SWP_FLAGS = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                let flags: SET_WINDOW_POS_FLAGS = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
                 let _ = SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
             }
         }

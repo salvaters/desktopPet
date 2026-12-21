@@ -50,6 +50,8 @@ windows = { version = "0.58", features = [
   "Foundation",
   "UI_Notifications",
   "UI_Notifications_Management",
+  "ApplicationModel",
+  "Foundation_Collections",
 ] }
 
 [profile.release]
