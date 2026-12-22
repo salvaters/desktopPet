@@ -22,6 +22,11 @@ pub fn apply_always_on_top(app: &AppHandle, on_top: bool) {
     run_overlay_on_main(app.clone(), on_top);
 }
 
+/// 右键菜单打开标志：菜单窗口层级(101)低于宠物(1000)，菜单期间看护线程等
+/// 一切层级重放必须跳过，否则菜单弹出后 2s 内会被重新压回宠物下方。
+#[cfg(target_os = "macos")]
+static MENU_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// NSWindow 的 setLevel/setCollectionBehavior/orderFrontRegardless 都不是线程安全的
 /// （后台线程调用会在 _NSWMWindowCoordinator 上 SIGTRAP，2026-12-22 崩溃报告实锤），
 /// 统一派发到主线程执行。
@@ -29,6 +34,10 @@ pub fn apply_always_on_top(app: &AppHandle, on_top: bool) {
 fn run_overlay_on_main(app: AppHandle, on_top: bool) {
     let app2 = app.clone();
     let _ = app.run_on_main_thread(move || {
+        // 菜单打开期间不重放层级（闭合里二次检查，挡掉排队竞态）
+        if MENU_OPEN.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
         if let Some(w) = app2.get_webview_window("pet") {
             apply_mac_overlay(&w, on_top);
         }
@@ -117,6 +126,43 @@ pub fn spawn_topmost_watcher(app: AppHandle) {
         }
         run_overlay_on_main(app.clone(), true);
     });
+}
+
+/// 右键菜单弹出期间的层级降级守卫。
+/// 宠物窗口在 NSScreenSaverWindowLevel(1000)，高于 NSMenu 弹窗的 NSPopUpMenuWindowLevel(101)——
+/// 不降级的话菜单会被宠物窗口挡住。创建时降到 0（菜单正常显示），Drop 时恢复。
+/// 仅 macOS；Windows 菜单是 HWND 体系不受窗口层级影响。
+#[cfg(target_os = "macos")]
+pub struct MenuLevelGuard(AppHandle);
+
+#[cfg(target_os = "macos")]
+impl MenuLevelGuard {
+    pub fn lower(app: &AppHandle) -> Option<Self> {
+        let w = app.get_webview_window("pet")?;
+        let ptr = w.ns_window().ok()?;
+        if ptr.is_null() {
+            return None;
+        }
+        // 先立标志再降级：菜单打开期间看护线程/其他重放路径一律跳过层级提升
+        MENU_OPEN.store(true, std::sync::atomic::Ordering::SeqCst);
+        unsafe {
+            use objc2::msg_send;
+            use objc2::runtime::AnyObject;
+            let win: &AnyObject = &*(ptr as *const AnyObject);
+            let _: () = msg_send![win, setLevel: 0i64];
+        }
+        Some(Self(app.clone()))
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for MenuLevelGuard {
+    fn drop(&mut self) {
+        // 先清标志再恢复：清标志后主线程闭包的二次检查即放行，apply 会执行
+        MENU_OPEN.store(false, std::sync::atomic::Ordering::SeqCst);
+        // 经主线程派发恢复 level 1000 + 全屏标志（与看护线程同一条路径）
+        apply_always_on_top(&self.0, true);
+    }
 }
 
 #[cfg(target_os = "windows")]

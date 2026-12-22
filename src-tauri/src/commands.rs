@@ -357,6 +357,9 @@ pub fn show_pet_menu(app: AppHandle, window: tauri::WebviewWindow) {
         return;
     };
     let win = window.as_ref().window();
+    // 菜单窗口层级(101)低于宠物窗口(1000)，弹出前临时降级，菜单关闭后自动恢复
+    #[cfg(target_os = "macos")]
+    let _level_guard = crate::overlay::MenuLevelGuard::lower(&app);
     match menu.popup(win) {
         Ok(()) => log::info!("[menu] 右键菜单已弹出"),
         Err(e) => log::warn!("[menu] 右键菜单弹出失败: {e}"),
