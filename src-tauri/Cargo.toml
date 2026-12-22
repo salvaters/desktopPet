@@ -1,6 +1,6 @@
 [package]
 name = "desktop-pet"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop Pet - Tauri 2 桌宠（Live2D + 全局键盘/任务监听）"
 edition = "2021"
 
