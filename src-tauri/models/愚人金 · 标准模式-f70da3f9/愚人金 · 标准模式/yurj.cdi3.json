@@ -1,0 +1,632 @@
+{
+	"Version": 3,
+	"Parameters": [
+		{
+			"Id": "ParamMouseX",
+			"GroupId": "ParamGroup2",
+			"Name": "鼠标x"
+		},
+		{
+			"Id": "ParamMouseY",
+			"GroupId": "ParamGroup2",
+			"Name": "鼠标y"
+		},
+		{
+			"Id": "CatParamLeftHandDown",
+			"GroupId": "ParamGroup2",
+			"Name": "键盘按下"
+		},
+		{
+			"Id": "ParamMouseRightDown",
+			"GroupId": "ParamGroup2",
+			"Name": "右击"
+		},
+		{
+			"Id": "ParamMouseLeftDown",
+			"GroupId": "ParamGroup2",
+			"Name": "左击"
+		},
+		{
+			"Id": "ParamAngleX",
+			"GroupId": "",
+			"Name": "角度 X"
+		},
+		{
+			"Id": "ParamAngleY",
+			"GroupId": "",
+			"Name": "角度 Y"
+		},
+		{
+			"Id": "ParamAngleZ",
+			"GroupId": "",
+			"Name": "角度 Z"
+		},
+		{
+			"Id": "Param",
+			"GroupId": "",
+			"Name": "耳机"
+		},
+		{
+			"Id": "Param2",
+			"GroupId": "",
+			"Name": "黑脸"
+		},
+		{
+			"Id": "Param6",
+			"GroupId": "",
+			"Name": "泪"
+		},
+		{
+			"Id": "Param7",
+			"GroupId": "",
+			"Name": "生气"
+		},
+		{
+			"Id": "Param8",
+			"GroupId": "",
+			"Name": "问号"
+		},
+		{
+			"Id": "Param9",
+			"GroupId": "",
+			"Name": "睡着"
+		},
+		{
+			"Id": "Param4",
+			"GroupId": "",
+			"Name": "流汗"
+		},
+		{
+			"Id": "Param5",
+			"GroupId": "",
+			"Name": "含羞"
+		},
+		{
+			"Id": "Param3",
+			"GroupId": "",
+			"Name": "紧张"
+		},
+		{
+			"Id": "ParamEyeLOpen",
+			"GroupId": "",
+			"Name": "左眼　开闭"
+		},
+		{
+			"Id": "ParamEyeLSmile",
+			"GroupId": "",
+			"Name": "左眼　微笑"
+		},
+		{
+			"Id": "ParamEyeROpen",
+			"GroupId": "",
+			"Name": "右眼　开闭"
+		},
+		{
+			"Id": "ParamEyeRSmile",
+			"GroupId": "",
+			"Name": "右眼　微笑"
+		},
+		{
+			"Id": "ParamBrowLY",
+			"GroupId": "",
+			"Name": "左眉上下"
+		},
+		{
+			"Id": "ParamBrowRY",
+			"GroupId": "",
+			"Name": "右眉　上下"
+		},
+		{
+			"Id": "ParamBrowLX",
+			"GroupId": "",
+			"Name": "左眉　左右"
+		},
+		{
+			"Id": "ParamBrowRX",
+			"GroupId": "",
+			"Name": "右眉　左右"
+		},
+		{
+			"Id": "ParamMouthForm",
+			"GroupId": "",
+			"Name": "嘴　变形"
+		},
+		{
+			"Id": "ParamMouthOpenY",
+			"GroupId": "",
+			"Name": "嘴　张开和闭合"
+		},
+		{
+			"Id": "ParamBodyAngleX",
+			"GroupId": "",
+			"Name": "身体旋转　X"
+		},
+		{
+			"Id": "ParamBodyAngleY",
+			"GroupId": "",
+			"Name": "身体旋转　Y"
+		},
+		{
+			"Id": "ParamBodyAngleZ",
+			"GroupId": "",
+			"Name": "身体旋转　Z"
+		},
+		{
+			"Id": "ParamBreath",
+			"GroupId": "",
+			"Name": "呼吸"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh84",
+			"GroupId": "ParamGroup",
+			"Name": "[0]领结2"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh84",
+			"GroupId": "ParamGroup",
+			"Name": "[1]领结2"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh84",
+			"GroupId": "ParamGroup",
+			"Name": "[2]领结2"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh84",
+			"GroupId": "ParamGroup",
+			"Name": "[3]领结2"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh84",
+			"GroupId": "ParamGroup",
+			"Name": "[4]领结2"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh83",
+			"GroupId": "ParamGroup",
+			"Name": "[0]领结"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh83",
+			"GroupId": "ParamGroup",
+			"Name": "[1]领结"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh83",
+			"GroupId": "ParamGroup",
+			"Name": "[2]领结"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh83",
+			"GroupId": "ParamGroup",
+			"Name": "[3]领结"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh83",
+			"GroupId": "ParamGroup",
+			"Name": "[4]领结"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[0]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[1]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[2]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[3]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[4]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[5]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh56",
+			"GroupId": "ParamGroup",
+			"Name": "[6]右翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[0]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[1]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[2]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[3]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[4]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[5]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh55",
+			"GroupId": "ParamGroup",
+			"Name": "[6]左翘发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[0]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[1]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[2]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[3]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[4]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[5]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh53",
+			"GroupId": "ParamGroup",
+			"Name": "[6]右刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[0]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[1]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[2]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[3]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[4]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[5]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh57",
+			"GroupId": "ParamGroup",
+			"Name": "[6]左鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[0]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[1]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[2]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[3]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[4]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[5]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh58",
+			"GroupId": "ParamGroup",
+			"Name": "[6]右鬓角"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[0]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[1]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[2]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[3]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[4]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[5]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh95",
+			"GroupId": "ParamGroup",
+			"Name": "[6]后发"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[0]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[1]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[2]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[3]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[4]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[5]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh52",
+			"GroupId": "ParamGroup",
+			"Name": "[6]呆毛"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[0]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[1]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[2]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[3]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[4]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_6_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[5]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_7_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[6]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_8_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[7]左刘海"
+		},
+		{
+			"Id": "Param_Angle_Rotation_9_ArtMesh54",
+			"GroupId": "ParamGroup",
+			"Name": "[8]左刘海"
+		}
+	],
+	"ParameterGroups": [
+		{
+			"Id": "ParamGroup2",
+			"GroupId": "",
+			"Name": "控制"
+		},
+		{
+			"Id": "ParamGroup",
+			"GroupId": "",
+			"Name": "Folder 1"
+		}
+	],
+	"Parts": [
+		{
+			"Id": "Part2",
+			"Name": "显示屏"
+		},
+		{
+			"Id": "Part3",
+			"Name": "手"
+		},
+		{
+			"Id": "Part5",
+			"Name": "鼠标"
+		},
+		{
+			"Id": "ArtMesh52_Skinning",
+			"Name": "呆毛(蒙皮)"
+		},
+		{
+			"Id": "Part16",
+			"Name": "呆毛(旋转)"
+		},
+		{
+			"Id": "ArtMesh53_Skinning",
+			"Name": "右刘海(蒙皮)"
+		},
+		{
+			"Id": "Part10",
+			"Name": "右刘海(旋转)"
+		},
+		{
+			"Id": "ArtMesh54_Skinning",
+			"Name": "左刘海(蒙皮)"
+		},
+		{
+			"Id": "Part8",
+			"Name": "左刘海(旋转)"
+		},
+		{
+			"Id": "ArtMesh55_Skinning",
+			"Name": "左翘发(蒙皮)"
+		},
+		{
+			"Id": "Part11",
+			"Name": "左翘发(旋转)"
+		},
+		{
+			"Id": "ArtMesh56_Skinning",
+			"Name": "右翘发(蒙皮)"
+		},
+		{
+			"Id": "Part9",
+			"Name": "右翘发(旋转)"
+		},
+		{
+			"Id": "ArtMesh57_Skinning",
+			"Name": "左鬓角(蒙皮)"
+		},
+		{
+			"Id": "Part12",
+			"Name": "左鬓角(旋转)"
+		},
+		{
+			"Id": "ArtMesh58_Skinning",
+			"Name": "右鬓角(蒙皮)"
+		},
+		{
+			"Id": "Part13",
+			"Name": "右鬓角(旋转)"
+		},
+		{
+			"Id": "ArtMesh83_Skinning",
+			"Name": "领结(蒙皮)"
+		},
+		{
+			"Id": "Part18",
+			"Name": "领结(旋转)"
+		},
+		{
+			"Id": "ArtMesh84_Skinning",
+			"Name": "领结2(蒙皮)"
+		},
+		{
+			"Id": "Part17",
+			"Name": "领结2(旋转)"
+		},
+		{
+			"Id": "Part",
+			"Name": "菜品"
+		},
+		{
+			"Id": "ArtMesh95_Skinning",
+			"Name": "后发(蒙皮)"
+		},
+		{
+			"Id": "Part15",
+			"Name": "后发(旋转)"
+		},
+		{
+			"Id": "Part6",
+			"Name": "座椅"
+		},
+		{
+			"Id": "Part7",
+			"Name": "按键"
+		}
+	],
+	"CombinedParameters": [
+		[
+			"ParamMouseX",
+			"ParamMouseY"
+		],
+		[
+			"ParamAngleX",
+			"ParamAngleY"
+		],
+		[
+			"ParamMouthForm",
+			"ParamMouthOpenY"
+		]
+	]
+}

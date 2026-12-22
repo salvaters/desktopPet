@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>桌宠设置</title>
+    <style>
+      html, body { margin: 0; background: #f5f6f8; color: #1f2023; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="boot-error" style="position:fixed;left:8px;top:8px;right:8px;z-index:99999;color:#b3261e;background:#fff0f0;border:1px solid #f2c4c4;font:12px monospace;padding:8px;border-radius:6px;white-space:pre-wrap;display:none"></div>
+    <script>
+      // 加载失败时把错误显示在窗口里（正常时该元素不可见）
+      const bootErr = document.getElementById('boot-error')
+      window.addEventListener('unhandledrejection', (e) => {
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[rejection] ' + String(e.reason)
+      })
+      window.addEventListener('error', (e) => {
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[error] ' + e.message
+      })
+    </script>
+    <script type="module" src="/src/settings/main.ts"></script>
+  </body>
+</html>

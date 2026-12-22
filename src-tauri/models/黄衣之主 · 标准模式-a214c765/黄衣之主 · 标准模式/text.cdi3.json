@@ -1,0 +1,283 @@
+{
+	"Version": 3,
+	"Parameters": [
+		{
+			"Id": "ParamAngleX",
+			"GroupId": "ParamGroup4",
+			"Name": "角度 X"
+		},
+		{
+			"Id": "ParamAngleY",
+			"GroupId": "ParamGroup4",
+			"Name": "角度 Y"
+		},
+		{
+			"Id": "ParamAngleZ",
+			"GroupId": "ParamGroup4",
+			"Name": "角度z"
+		},
+		{
+			"Id": "ParamEyeBallX",
+			"GroupId": "",
+			"Name": "眼珠 X"
+		},
+		{
+			"Id": "ParamEyeBallY",
+			"GroupId": "",
+			"Name": "眼珠 Y"
+		},
+		{
+			"Id": "ParamEyeLOpen",
+			"GroupId": "",
+			"Name": "左眼　开闭"
+		},
+		{
+			"Id": "ParamEyeLSmile",
+			"GroupId": "",
+			"Name": "左眼　微笑"
+		},
+		{
+			"Id": "ParamEyeRSmile",
+			"GroupId": "",
+			"Name": "委屈"
+		},
+		{
+			"Id": "Param",
+			"GroupId": "",
+			"Name": "泪汪汪"
+		},
+		{
+			"Id": "Param2",
+			"GroupId": "",
+			"Name": "泪"
+		},
+		{
+			"Id": "Param3",
+			"GroupId": "",
+			"Name": "星星眼"
+		},
+		{
+			"Id": "ParamCheek",
+			"GroupId": "",
+			"Name": "黑脸"
+		},
+		{
+			"Id": "Param4",
+			"GroupId": "",
+			"Name": "生气"
+		},
+		{
+			"Id": "catParamLeftHandDown",
+			"GroupId": "",
+			"Name": "键盘"
+		},
+		{
+			"Id": "Param5",
+			"GroupId": "",
+			"Name": "流汗"
+		},
+		{
+			"Id": "Param6",
+			"GroupId": "",
+			"Name": "睡着"
+		},
+		{
+			"Id": "Param7",
+			"GroupId": "",
+			"Name": "闭眼xx"
+		},
+		{
+			"Id": "catParamLeftdog",
+			"GroupId": "",
+			"Name": "狗子插眼切换"
+		},
+		{
+			"Id": "ParamMouseX",
+			"GroupId": "ParamGroup",
+			"Name": "鼠标x"
+		},
+		{
+			"Id": "ParamMouseY",
+			"GroupId": "ParamGroup",
+			"Name": "鼠标y"
+		},
+		{
+			"Id": "ParamMouseLeftDown",
+			"GroupId": "ParamGroup",
+			"Name": "左键"
+		},
+		{
+			"Id": "ParamMouseRightDown",
+			"GroupId": "ParamGroup",
+			"Name": "右键"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh192",
+			"GroupId": "ParamGroup2",
+			"Name": "[0]吊坠R"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh192",
+			"GroupId": "ParamGroup2",
+			"Name": "[1]吊坠R"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh192",
+			"GroupId": "ParamGroup2",
+			"Name": "[2]吊坠R"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh192",
+			"GroupId": "ParamGroup2",
+			"Name": "[3]吊坠R"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh192",
+			"GroupId": "ParamGroup2",
+			"Name": "[4]吊坠R"
+		},
+		{
+			"Id": "Param_Angle_Rotation_1_ArtMesh191",
+			"GroupId": "ParamGroup3",
+			"Name": "[0]吊坠L"
+		},
+		{
+			"Id": "Param_Angle_Rotation_2_ArtMesh191",
+			"GroupId": "ParamGroup3",
+			"Name": "[1]吊坠L"
+		},
+		{
+			"Id": "Param_Angle_Rotation_3_ArtMesh191",
+			"GroupId": "ParamGroup3",
+			"Name": "[2]吊坠L"
+		},
+		{
+			"Id": "Param_Angle_Rotation_4_ArtMesh191",
+			"GroupId": "ParamGroup3",
+			"Name": "[3]吊坠L"
+		},
+		{
+			"Id": "Param_Angle_Rotation_5_ArtMesh191",
+			"GroupId": "ParamGroup3",
+			"Name": "[4]吊坠L"
+		}
+	],
+	"ParameterGroups": [
+		{
+			"Id": "ParamGroup4",
+			"GroupId": "",
+			"Name": "头"
+		},
+		{
+			"Id": "ParamGroup",
+			"GroupId": "",
+			"Name": "鼠标"
+		},
+		{
+			"Id": "ParamGroup2",
+			"GroupId": "",
+			"Name": "吊坠R"
+		},
+		{
+			"Id": "ParamGroup3",
+			"GroupId": "",
+			"Name": "吊坠L"
+		}
+	],
+	"Parts": [
+		{
+			"Id": "Part",
+			"Name": "窥视者"
+		},
+		{
+			"Id": "Part2",
+			"Name": "狗子"
+		},
+		{
+			"Id": "Part6",
+			"Name": "L手"
+		},
+		{
+			"Id": "Part7",
+			"Name": "表情"
+		},
+		{
+			"Id": "Part3",
+			"Name": "表情"
+		},
+		{
+			"Id": "Part11",
+			"Name": "眼睛"
+		},
+		{
+			"Id": "Part5",
+			"Name": "键盘"
+		},
+		{
+			"Id": "Part12",
+			"Name": "组 1"
+		},
+		{
+			"Id": "Part13",
+			"Name": "R手"
+		},
+		{
+			"Id": "Part14",
+			"Name": "鼠标"
+		},
+		{
+			"Id": "Part15",
+			"Name": "鼠标垫"
+		},
+		{
+			"Id": "Part16",
+			"Name": "交互键盘"
+		},
+		{
+			"Id": "Part17",
+			"Name": "木架"
+		},
+		{
+			"Id": "Part4",
+			"Name": "触手"
+		},
+		{
+			"Id": "Part8",
+			"Name": "主眼"
+		},
+		{
+			"Id": "Part9",
+			"Name": "左眼"
+		},
+		{
+			"Id": "Part10",
+			"Name": "右眼"
+		},
+		{
+			"Id": "ArtMesh191_Skinning",
+			"Name": "吊坠L(蒙皮)"
+		},
+		{
+			"Id": "Part19",
+			"Name": "吊坠L(旋转)"
+		},
+		{
+			"Id": "ArtMesh192_Skinning",
+			"Name": "吊坠R(蒙皮)"
+		},
+		{
+			"Id": "Part18",
+			"Name": "吊坠R(旋转)"
+		}
+	],
+	"CombinedParameters": [
+		[
+			"ParamAngleX",
+			"ParamAngleY"
+		],
+		[
+			"ParamEyeBallX",
+			"ParamEyeBallY"
+		]
+	]
+}

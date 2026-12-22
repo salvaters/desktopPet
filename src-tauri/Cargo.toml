@@ -1,0 +1,65 @@
+[package]
+name = "desktop-pet"
+version = "0.1.1"
+description = "Desktop Pet - Tauri 2 桌宠（Live2D + 全局键盘/任务监听）"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "macos-private-api", "protocol-asset"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 按键音效（wav 解码播放）
+rodio = "0.21"
+# macOS 通知中心数据库读取（系统通知监听）
+rusqlite = { version = "0.32", features = ["bundled"] }
+# NSKeyedArchiver plist 解析
+plist = "1"
+# 结构化日志
+tauri-plugin-log = "2"
+log = "0.4"
+# 手柄输入
+gilrs = "0.11"
+# 自动更新（v2 官方插件，latest.json 静态清单）
+tauri-plugin-updater = "2"
+# 模型 zip 导入（BongoCat 格式）
+zip = "2.2"
+# zip 内 GBK 文件名解码
+encoding_rs = "0.8"
+# 导入时大纹理降采样（8192² 会超出 WKWebView 加载限制）
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# Claude 对话（Messages API；rustls 避免系统 OpenSSL 依赖）
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "rustls-tls",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# NSWorkspace 前台应用检测 + 窗口 level/collectionBehavior 私有调用
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# GetForegroundWindow / 进程名查询
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_Threading",
+  "Win32_System_SystemInformation",
+  "Foundation",
+  "UI_Notifications",
+  "UI_Notifications_Management",
+  "ApplicationModel",
+  "Foundation_Collections",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

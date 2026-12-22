@@ -1,0 +1,187 @@
+{
+	"Version": 3,
+	"Parameters": [
+		{
+			"Id": "ParamAngleX",
+			"GroupId": "",
+			"Name": "角度 X"
+		},
+		{
+			"Id": "ParamAngleY",
+			"GroupId": "",
+			"Name": "角度 Y"
+		},
+		{
+			"Id": "ParamEyeLOpen",
+			"GroupId": "",
+			"Name": "左眼 开闭"
+		},
+		{
+			"Id": "ParamMouseX",
+			"GroupId": "",
+			"Name": "鼠标X"
+		},
+		{
+			"Id": "ParamMouseY",
+			"GroupId": "",
+			"Name": "鼠标Y"
+		},
+		{
+			"Id": "CatParamLeftHandDown",
+			"GroupId": "",
+			"Name": "键盘"
+		},
+		{
+			"Id": "ParamMouseRightDown",
+			"GroupId": "",
+			"Name": "右键"
+		},
+		{
+			"Id": "ParamMouseLeftDown",
+			"GroupId": "",
+			"Name": "左键"
+		},
+		{
+			"Id": "ParamBreath",
+			"GroupId": "",
+			"Name": "呼吸"
+		},
+		{
+			"Id": "Param",
+			"GroupId": "ParamGroup",
+			"Name": "表情1"
+		},
+		{
+			"Id": "Param2",
+			"GroupId": "ParamGroup",
+			"Name": "表情2"
+		},
+		{
+			"Id": "ParamHairFront",
+			"GroupId": "",
+			"Name": "F1F2"
+		},
+		{
+			"Id": "ParamHairSide",
+			"GroupId": "",
+			"Name": "F3"
+		},
+		{
+			"Id": "ParamHairBack",
+			"GroupId": "",
+			"Name": "F4"
+		},
+		{
+			"Id": "ParamHairBack2",
+			"GroupId": "",
+			"Name": "F5"
+		},
+		{
+			"Id": "ParamHairBack3",
+			"GroupId": "",
+			"Name": "F6"
+		},
+		{
+			"Id": "ParamHairBack4",
+			"GroupId": "",
+			"Name": "FBZ"
+		},
+		{
+			"Id": "ParamHairBack5",
+			"GroupId": "",
+			"Name": "PZ"
+		},
+		{
+			"Id": "ParamHairBack6",
+			"GroupId": "",
+			"Name": "FSS"
+		}
+	],
+	"ParameterGroups": [
+		{
+			"Id": "ParamGroup",
+			"GroupId": "",
+			"Name": "表情"
+		}
+	],
+	"Parts": [
+		{
+			"Id": "F",
+			"Name": "F"
+		},
+		{
+			"Id": "Part4",
+			"Name": "脸"
+		},
+		{
+			"Id": "Part5",
+			"Name": "键盘手1"
+		},
+		{
+			"Id": "Part7",
+			"Name": "鼠标手1"
+		},
+		{
+			"Id": "Part8",
+			"Name": "鼠标垫1"
+		},
+		{
+			"Id": "Part9",
+			"Name": "键盘没按1"
+		},
+		{
+			"Id": "Part11",
+			"Name": "键盘按下1"
+		},
+		{
+			"Id": "Part15",
+			"Name": "桌1"
+		},
+		{
+			"Id": "HF",
+			"Name": "HF"
+		},
+		{
+			"Id": "Part",
+			"Name": "眼 拷贝"
+		},
+		{
+			"Id": "Part2",
+			"Name": "眼"
+		},
+		{
+			"Id": "Part3",
+			"Name": "脸"
+		},
+		{
+			"Id": "Part6",
+			"Name": "手1"
+		},
+		{
+			"Id": "Part10",
+			"Name": "键盘1"
+		},
+		{
+			"Id": "Part12",
+			"Name": "数字2"
+		},
+		{
+			"Id": "Part13",
+			"Name": "线框2"
+		},
+		{
+			"Id": "Part14",
+			"Name": "底色2"
+		}
+	],
+	"CombinedParameters": [
+		[
+			"ParamAngleX",
+			"ParamAngleY"
+		],
+		[
+			"ParamMouseX",
+			"ParamMouseY"
+		]
+	]
+}

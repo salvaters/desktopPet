@@ -1,0 +1,29 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "lutou.moc3",
+		"Textures": [
+			"lutou.2048/texture_00.png"
+		],
+		"Physics": "lutou.physics3.json",
+		"DisplayInfo": "lutou.cdi3.json",
+		"Expressions": [
+		]
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": [
+				"ParamEyeLOpen",
+				"ParamEyeROpen"
+			]
+		},
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": []
+		}
+	],
+	"HitAreas": []
+}
