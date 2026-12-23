@@ -1,7 +1,7 @@
 <div align="center">
   <img src="icon-src.png" alt="DesktopPet 图标" width="120" />
   <h1>DesktopPet 桌宠</h1>
-  <p><strong>住在你桌面上的 Live2D 小伙伴</strong><br/>打字它敲键盘，动鼠标它的手跟着走，66 个内置模型开箱即用</p>
+  <p><strong>住在你桌面上的 Live2D 小伙伴</strong><br/>打字它敲键盘，动鼠标它的手跟着走，内置 5 个热门模型 + 模型商店 61 个可下载</p>
 
   <p>
     <a href="https://pet.salvater.cn/"><img src="https://img.shields.io/badge/官网-pet.salvater.cn-F97316" alt="官网" /></a>
@@ -19,7 +19,7 @@
     <img src="website/public/covers/m04.png" width="110" alt="模型：流萤" />
     <img src="website/public/covers/m05.png" width="110" alt="模型：银狼" />
   </p>
-  <p><sub>内置 66 个社区热门模型 · 首次启动自动释放 · BongoCat / Live2D 双格式</sub></p>
+  <p><sub>内置 5 个热门模型 · 模型商店另有 61 个可下载（zip 导入即用）· BongoCat / Live2D 双格式</sub></p>
 </div>
 
 ---
@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| 🎭 **66 个内置模型** | 社区热门模型全量打进安装包，首次启动自动释放，开箱即用 |
+| 🎭 **模型商店** | 安装包内置 5 个热门模型（安装包 ~15MB）；[模型商店](https://pet.salvater.cn/#store) 另有 61 个可下载，zip 导入即用、校准参数随 id 自动匹配 |
 | ⌨️ **逐键互动** | 你打字它就在键盘上敲，对应键帽弹出，不同模型各自的手型与键帽贴图 |
 | 🖱️ **鼠标手跟随** | 鼠标移到哪，它的手就滑到哪；左右键按下也有对应动作 |
 | 💬 **AI 对话 + 用量徽章** | 复用 Claude Code 凭证直接开聊；HUD 实时显示 5 小时窗口与月度用量 |

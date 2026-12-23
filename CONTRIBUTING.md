@@ -70,9 +70,18 @@ ci: Windows 只打 NSIS(exe) 跳过 MSI
 
 ## 添加新模型
 
-1. 模型 zip 走设置页导入（BongoCat 格式，GBK 文件名已兼容，大纹理自动降采样）
-2. 在 `src/modelCalibration.ts` 补一行校准参数（mx/my 方向系数必测；气泡/兜底手图按需）
+1. 模型 zip 走设置页「模型 → 导入模型 zip」（BongoCat 格式，GBK 文件名已兼容，大纹理自动降采样）；zip 根目录的 `pet-model.json` 声明稳定 id（`{"formatVersion":1,"id":"...","name":"..."}`），缺失时回退为 `目录名-hash8` 旧规则
+2. 在 `src/modelCalibration.ts` 补一行校准参数（mx/my 方向系数必测；气泡/兜底手图按需），key 必须与模型 id 完全一致
 3. 内置模型涉及版权，只接受有授权来源的模型；官方示例模型不可商用
+
+## 模型商店（模型分发）
+
+模型不打进安装包（只保留 5 个热门内置），通过官网「模型商店」分发：
+
+1. `python3 scripts/pack-models.py`：遍历 `src-tauri/models/` 为每个模型生成带 `pet-model.json` 的 zip（`dist-models/<hash8>.zip`）、封面 webp（`website/public/models/`）和商店注册表（`website/src/data/modelStore.ts`）
+2. zip 上传到 GitHub Release（tag `models-v1`，`website/src/data/modelStore.ts` 的 `MODELS_RELEASE_TAG`），文件名即 `<hash8>.zip`
+3. 官网（pet.salvater.cn）「模型商店」区块按 `modelStore.ts` 渲染下载卡片；部署见 `scripts/deploy-website-nas.sh`
+4. 新增/下架模型：改 `src-tauri/models/` 后重跑打包脚本并同步上传 zip，`MODEL_CALIB` 的 key 与 zip 内 manifest id 必须一致
 
 ## 安全
 

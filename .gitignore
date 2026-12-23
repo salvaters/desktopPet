@@ -14,3 +14,6 @@ mark_zh-Hans/
 wanko_ja/
 模型/
 DesktopPet_*.exe
+
+# 模型商店打包产物（pack-models.py 生成，264MB，不入库）
+dist-models/

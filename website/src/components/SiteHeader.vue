@@ -4,6 +4,7 @@ import { GITHUB_REPO } from '../data/site'
 const links = [
   { href: '#features', label: '功能' },
   { href: '#models', label: '模型' },
+  { href: '#store', label: '模型商店' },
   { href: '#download', label: '下载' },
   { href: '#faq', label: '常见问题' },
 ]

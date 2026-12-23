@@ -16,6 +16,35 @@ use tauri::{AppHandle, Manager};
 const MAX_TOTAL_UNCOMPRESSED: u64 = 512 * 1024 * 1024; // 512MB
 const MAX_ENTRIES: usize = 10_000;
 
+/// 模型商店分发包根部的清单文件名：导入时优先用清单 id（稳定 id 的来源，
+/// 与前端 MODEL_CALIB 键一一对应）；无清单时回退 zip 名+条目数的历史规则
+const MANIFEST_NAME: &str = "pet-model.json";
+
+#[derive(serde::Deserialize)]
+struct PetModelManifest {
+    id: Option<String>,
+    #[allow(dead_code)]
+    name: Option<String>,
+}
+
+/// 清单 id 校验：与 sanitize_dir_name 同约束但更严格（id 要做目录名与校准键）
+fn validate_manifest_id(raw: &str) -> Result<String, String> {
+    let id = raw.trim();
+    if id.is_empty() || id.chars().count() > 80 {
+        return Err("清单 id 为空或超长".into());
+    }
+    if id == "." || id == ".." {
+        return Err("非法清单 id".into());
+    }
+    if id
+        .chars()
+        .any(|c| c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+    {
+        return Err("清单 id 含非法字符".into());
+    }
+    Ok(id.to_string())
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
@@ -188,12 +217,13 @@ pub fn import_zip(app: &AppHandle, zip_path: &str) -> Result<ModelInfo, String> 
         return Err(format!("压缩包条目数超过上限 {MAX_ENTRIES}"));
     }
 
-    // 第一遍：校验与限额
+    // 第一遍：校验与限额（顺带读 pet-model.json 清单）
     let mut total: u64 = 0;
     let mut has_moc = false;
     let mut has_model3 = false;
+    let mut manifest: Option<PetModelManifest> = None;
     for i in 0..archive.len() {
-        let f = archive.by_index(i).map_err(|e| format!("zip 条目损坏: {e}"))?;
+        let mut f = archive.by_index(i).map_err(|e| format!("zip 条目损坏: {e}"))?;
         total += f.size();
         if total > MAX_TOTAL_UNCOMPRESSED {
             return Err("压缩包解压体积超过上限 512MB".into());
@@ -206,22 +236,33 @@ pub fn import_zip(app: &AppHandle, zip_path: &str) -> Result<ModelInfo, String> 
         if lower.ends_with(".model3.json") {
             has_model3 = true;
         }
+        if name == MANIFEST_NAME && manifest.is_none() {
+            let mut text = String::new();
+            if std::io::Read::read_to_string(&mut f, &mut text).is_ok() {
+                manifest = serde_json::from_str(&text).ok();
+            }
+        }
     }
     if !has_moc || !has_model3 {
         return Err("不是有效的 Live2D 模型包（缺少 .moc3 或 .model3.json）".into());
     }
 
-    // 目标目录：<清洗后的 zip 名>-<hash8>
-    let stem = sanitize_dir_name(
-        &Path::new(zip_path)
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("model"),
-    );
-    let mut hasher = DefaultHasher::new();
-    stem.hash(&mut hasher);
-    archive.len().hash(&mut hasher);
-    let id = format!("{}-{:08x}", stem, hasher.finish() as u32 & 0xFFFF_FFFF);
+    // 目标目录：清单 id 优先（模型商店分发包）；否则 <清洗后的 zip 名>-<hash8>（历史规则）
+    let id = match manifest.and_then(|m| m.id) {
+        Some(mid) => validate_manifest_id(&mid)?,
+        None => {
+            let stem = sanitize_dir_name(
+                &Path::new(zip_path)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("model"),
+            );
+            let mut hasher = DefaultHasher::new();
+            stem.hash(&mut hasher);
+            archive.len().hash(&mut hasher);
+            format!("{}-{:08x}", stem, hasher.finish() as u32 & 0xFFFF_FFFF)
+        }
+    };
 
     let dir = models_dir(app).ok_or("无法定位模型目录")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建模型目录失败: {e}"))?;
@@ -343,6 +384,24 @@ fn downscale_one(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manifest_id_accepts_normal_ids() {
+        assert_eq!(
+            validate_manifest_id("动力小猫 · 标准模式-75232daa").unwrap(),
+            "动力小猫 · 标准模式-75232daa"
+        );
+        assert_eq!(validate_manifest_id("  test-cat  ").unwrap(), "test-cat");
+    }
+
+    #[test]
+    fn manifest_id_rejects_unsafe_values() {
+        assert!(validate_manifest_id("").is_err());
+        assert!(validate_manifest_id("..").is_err());
+        assert!(validate_manifest_id("a/b").is_err());
+        assert!(validate_manifest_id("a\\b").is_err());
+        assert!(validate_manifest_id(&"x".repeat(81)).is_err());
+    }
 
     #[test]
     fn downscale_resizes_oversized_texture() {
