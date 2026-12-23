@@ -1,5 +1,7 @@
 # Desktop Pet（Tauri 2 桌宠）
 
+**官网：https://pet.salvater.cn/**（镜像：https://salvaters.github.io/desktopPet/）
+
 跨平台（Windows / macOS）桌宠：Live2D 动画 + 全局键盘监听 + 前台应用（任务状态）感知。
 
 ## 技术栈
