@@ -134,6 +134,7 @@ fn main() {
             Some(vec![]),
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -321,6 +322,8 @@ fn main() {
             commands::list_models,
             commands::activate_model,
             commands::delete_model,
+            commands::import_model_zip,
+            commands::open_url,
             pomodoro::pomodoro_start,
             pomodoro::pomodoro_stop,
             commands::list_plugins,

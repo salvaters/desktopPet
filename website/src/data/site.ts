@@ -1,5 +1,5 @@
 export const GITHUB_REPO = 'https://github.com/salvaters/desktopPet'
-export const RELEASE_TAG = 'v0.1.2'
+export const RELEASE_TAG = 'v0.1.3'
 export const RELEASES_URL = `${GITHUB_REPO}/releases`
 
 /** 把 public/ 下的相对资源拼成带 base 的路径（构建到子路径也能用） */
@@ -23,8 +23,8 @@ export const FEATURES: Feature[] = [
   },
   {
     icon: '🎭',
-    title: '66 个内置模型',
-    desc: '社区热门模型全量打进安装包，首次启动自动释放，开箱即用。',
+    title: '模型商店',
+    desc: '安装包内置 5 个热门模型，模型商店另有 61 个可下载，导入即用、校准参数自动匹配。',
     tint: 'teal',
   },
   {
@@ -111,23 +111,23 @@ export const DOWNLOADS: DownloadItem[] = [
   {
     os: 'mac-arm',
     label: 'macOS · Apple 芯片',
-    file: `DesktopPet_0.1.2_aarch64.dmg`,
-    size: '275 MB',
-    href: `${base}/DesktopPet_0.1.2_aarch64.dmg`,
+    file: `DesktopPet_0.1.3_aarch64.dmg`,
+    size: '73 MB',
+    href: `${base}/DesktopPet_0.1.3_aarch64.dmg`,
   },
   {
     os: 'mac-intel',
     label: 'macOS · Intel',
-    file: `DesktopPet_0.1.2_x64.dmg`,
-    size: '275 MB',
-    href: `${base}/DesktopPet_0.1.2_x64.dmg`,
+    file: `DesktopPet_0.1.3_x64.dmg`,
+    size: '74 MB',
+    href: `${base}/DesktopPet_0.1.3_x64.dmg`,
   },
   {
     os: 'windows',
     label: 'Windows · 64 位',
-    file: `DesktopPet_0.1.2_x64-setup.exe`,
-    size: '206 MB',
-    href: `${base}/DesktopPet_0.1.2_x64-setup.exe`,
+    file: `DesktopPet_0.1.3_x64-setup.exe`,
+    size: '49 MB',
+    href: `${base}/DesktopPet_0.1.3_x64-setup.exe`,
   },
 ]
 
@@ -138,8 +138,8 @@ export interface FaqItem {
 
 export const FAQS: FaqItem[] = [
   {
-    q: '安装后只有「Hiyori（内置示例）」一个模型？',
-    a: '首次启动会在后台把安装包内置的 66 个模型释放到本地模型目录，稍等几秒（几秒钟到十几秒，取决于磁盘速度），重新打开设置页的模型列表就能看到全部模型。',
+    q: '安装后内置了哪些模型？',
+    a: '安装包内置 Hiyori（官方示例）与 5 个热门参数驱动模型，首次启动自动释放。更多模型到本页「模型商店」下载 zip，在设置页「模型商店 → 导入」即可，方向/手型/键帽等校准参数随模型 id 自动生效。',
   },
   {
     q: 'macOS 提示「无法打开 / 无法验证开发者」怎么办？',

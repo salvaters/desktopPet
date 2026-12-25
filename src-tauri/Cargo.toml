@@ -1,6 +1,6 @@
 [package]
 name = "desktop-pet"
-version = "0.1.2"
+version = "0.1.3"
 description = "Desktop Pet - Tauri 2 桌宠（Live2D + 全局键盘/任务监听）"
 edition = "2021"
 
@@ -26,6 +26,8 @@ log = "0.4"
 gilrs = "0.11"
 # 自动更新（v2 官方插件，latest.json 静态清单）
 tauri-plugin-updater = "2"
+# 原生文件选择对话框（模型 zip 导入）
+tauri-plugin-dialog = "2"
 # 模型 zip 导入（BongoCat 格式）
 zip = "2.2"
 # zip 内 GBK 文件名解码

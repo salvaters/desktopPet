@@ -257,6 +257,53 @@ pub fn delete_model(
     Ok(())
 }
 
+/// 弹出原生文件选择器并导入模型 zip：选中即导入返回 ModelInfo，取消返回 None。
+/// 导入目录名即校准 id（pet-model.json 或目录名），校准参数随 id 自动生效。
+#[tauri::command]
+pub fn import_model_zip(app: AppHandle) -> Result<Option<ModelInfo>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("模型包 (zip)", &["zip"])
+        .blocking_pick_file();
+    let Some(file) = picked else { return Ok(None) };
+    let path = file
+        .into_path()
+        .map_err(|_| "无法读取所选文件路径".to_string())?;
+    models::import_zip(&app, &path.to_string_lossy()).map(Some)
+}
+
+/// 用系统默认浏览器打开 http(s) 链接（模型商店等外链）；拒绝其它 scheme。
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("仅支持 http(s) 链接".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &url])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 // ---------- 插件 ----------
 
 #[derive(Serialize)]

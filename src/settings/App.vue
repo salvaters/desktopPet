@@ -22,6 +22,11 @@ const MESSAGES = {
     builtinSuffix: '（内置示例）',
     use: '启用',
     remove: '删除',
+    importModel: '导入模型 zip',
+    importOk: (name: string) => `已导入：${name}，校准参数已随模型 id 自动生效`,
+    importFail: '导入失败：',
+    modelStore: '模型商店 ↗',
+    importHint: '在模型商店下载 zip 后直接导入，方向/手型/键帽等校准参数随模型 id 自动匹配',
     windowSection: '窗口',
     petName: '桌宠昵称',
     petNamePlaceholder: '例如：小喵',
@@ -102,6 +107,11 @@ const MESSAGES = {
     builtinSuffix: ' (built-in sample)',
     use: 'Use',
     remove: 'Remove',
+    importModel: 'Import model zip',
+    importOk: (name: string) => `Imported: ${name} — calibration applied automatically by model id`,
+    importFail: 'Import failed: ',
+    modelStore: 'Model store ↗',
+    importHint: 'Download a zip from the model store and import it here; direction/paw/keycap calibration binds to the model id automatically',
     windowSection: 'Window',
     petName: 'Pet nickname',
     petNamePlaceholder: 'e.g. Kitty',
@@ -236,6 +246,29 @@ async function remove(id: string) {
     await refresh()
   } catch (e) {
     message.value = `${t.value.removeFail}${e}`
+  }
+}
+
+// ---------- 模型导入 / 模型商店 ----------
+const MODEL_STORE_URL = 'https://pet.salvater.cn/#store'
+
+async function importModel() {
+  try {
+    const info = await invoke<ModelInfo | null>('import_model_zip')
+    if (info) {
+      message.value = t.value.importOk(info.name)
+      await refresh()
+    }
+  } catch (e) {
+    message.value = `${t.value.importFail}${e}`
+  }
+}
+
+async function openModelStore() {
+  try {
+    await invoke('open_url', { url: MODEL_STORE_URL })
+  } catch (e) {
+    message.value = `${e}`
   }
 }
 
@@ -431,7 +464,12 @@ onMounted(() => {
     <section>
       <div class="section-head">
         <h2>{{ t.models }}</h2>
+        <div class="head-actions">
+          <button @click="importModel">{{ t.importModel }}</button>
+          <button @click="openModelStore">{{ t.modelStore }}</button>
+        </div>
       </div>
+      <p class="hint">{{ t.importHint }}</p>
       <p v-if="message" class="message">{{ message }}</p>
       <ul class="model-list">
         <li v-for="m in models" :key="m.id" :class="{ active: m.active }">
@@ -736,6 +774,10 @@ section {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
 }
 .message {
   color: #2b6cd9;

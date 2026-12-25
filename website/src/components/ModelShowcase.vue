@@ -11,7 +11,7 @@ defineProps<{
     <div class="wrap">
       <div class="head">
         <span class="eyebrow teal">模型库</span>
-        <h2>66 个模型，开箱即用</h2>
+        <h2>热门模型抢先看</h2>
         <p>右键就能换一个喜欢的小伙伴，每个模型都有自己的手型、键帽与鼠标动作。</p>
       </div>
       <ul class="grid">
@@ -20,7 +20,7 @@ defineProps<{
           <span class="name">{{ m.name }}</span>
         </li>
       </ul>
-      <p class="more">……还有更多模型，安装后在设置页查看全部</p>
+      <p class="more">全部 66 个模型见下方<a href="#store">模型商店</a>，下载 zip 导入即用</p>
     </div>
   </section>
 </template>
