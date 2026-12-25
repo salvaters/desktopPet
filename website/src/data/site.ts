@@ -1,5 +1,5 @@
 export const GITHUB_REPO = 'https://github.com/salvaters/desktopPet'
-export const RELEASE_TAG = 'v0.1.3'
+export const RELEASE_TAG = 'v0.1.5'
 export const RELEASES_URL = `${GITHUB_REPO}/releases`
 
 /** 把 public/ 下的相对资源拼成带 base 的路径（构建到子路径也能用） */
@@ -111,23 +111,23 @@ export const DOWNLOADS: DownloadItem[] = [
   {
     os: 'mac-arm',
     label: 'macOS · Apple 芯片',
-    file: `DesktopPet_0.1.3_aarch64.dmg`,
-    size: '73 MB',
-    href: `${base}/DesktopPet_0.1.3_aarch64.dmg`,
+    file: `DesktopPet_0.1.5_aarch64.dmg`,
+    size: '76 MB',
+    href: `${base}/DesktopPet_0.1.5_aarch64.dmg`,
   },
   {
     os: 'mac-intel',
     label: 'macOS · Intel',
-    file: `DesktopPet_0.1.3_x64.dmg`,
-    size: '74 MB',
-    href: `${base}/DesktopPet_0.1.3_x64.dmg`,
+    file: `DesktopPet_0.1.5_x64.dmg`,
+    size: '76 MB',
+    href: `${base}/DesktopPet_0.1.5_x64.dmg`,
   },
   {
     os: 'windows',
     label: 'Windows · 64 位',
-    file: `DesktopPet_0.1.3_x64-setup.exe`,
+    file: `DesktopPet_0.1.5_x64-setup.exe`,
     size: '49 MB',
-    href: `${base}/DesktopPet_0.1.3_x64-setup.exe`,
+    href: `${base}/DesktopPet_0.1.5_x64-setup.exe`,
   },
 ]
 
