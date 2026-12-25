@@ -17,3 +17,6 @@ DesktopPet_*.exe
 
 # 模型商店打包产物（pack-models.py 生成，264MB，不入库）
 dist-models/
+
+# 更新签名密钥密码（本地留存，CI Secrets 已存一份；绝不可提交）
+.tauri-signing-key.password
