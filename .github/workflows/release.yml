@@ -71,6 +71,13 @@ jobs:
                -o -name '*setup.exe' -o -name '*setup.exe.sig' \
                -o -name '*.dmg' \) \
             -exec cp {} dist/ \;
+          # mac 两个架构的 updater 包同名（DesktopPet.app.tar.gz），加 matrix label 防 release 资产互相覆盖
+          for f in dist/DesktopPet.app.tar.gz dist/DesktopPet.app.tar.gz.sig; do
+            if [ -f "$f" ]; then
+              suffix="${f#dist/DesktopPet.app.tar.gz}"
+              mv "$f" "dist/DesktopPet_${{ matrix.label }}.app.tar.gz${suffix}"
+            fi
+          done
           ls -la dist/
 
       - uses: actions/upload-artifact@v4

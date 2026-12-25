@@ -5,8 +5,8 @@
  * 输出：<repo>/latest.json
  *
  * 依赖 env：GITHUB_REPOSITORY（owner/repo）、VERSION（tag，如 v0.1.0）
- * 产物命名约定（tauri build --target 生成）：
- *   mac:   DesktopPet_<ver>_<arch>.app.tar.gz + .sig
+ * 产物命名约定（tauri build --target 生成后由 CI collect 步骤重命名）：
+ *   mac:   DesktopPet_<matrix.label>.app.tar.gz + .sig（如 DesktopPet_macos-aarch64.app.tar.gz）
  *   win:   DesktopPet_<ver>_x64-setup.exe        + .sig
  */
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
