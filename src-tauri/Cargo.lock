@@ -945,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "desktop-pet"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "encoding_rs",
  "gilrs",
