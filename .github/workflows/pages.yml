@@ -39,6 +39,9 @@ jobs:
         working-directory: website
         run: npm run build
 
+      - name: SPA fallback（history 路由刷新回退 index.html）
+        run: cp website/dist/index.html website/dist/404.html
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

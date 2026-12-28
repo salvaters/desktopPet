@@ -250,7 +250,7 @@ async function remove(id: string) {
 }
 
 // ---------- 模型导入 / 模型商店 ----------
-const MODEL_STORE_URL = 'https://pet.salvater.cn/#store'
+const MODEL_STORE_URL = 'https://pet.salvater.cn/store'
 
 async function importModel() {
   try {

@@ -2,24 +2,24 @@
 import { GITHUB_REPO } from '../data/site'
 
 const links = [
-  { href: '#features', label: '功能' },
-  { href: '#models', label: '模型' },
-  { href: '#store', label: '模型商店' },
-  { href: '#download', label: '下载' },
-  { href: '#faq', label: '常见问题' },
+  { to: { path: '/', hash: '#features' }, label: '功能' },
+  { to: { path: '/', hash: '#models' }, label: '模型' },
+  { to: { name: 'store' }, label: '模型商店' },
+  { to: { path: '/', hash: '#download' }, label: '下载' },
+  { to: { path: '/', hash: '#faq' }, label: '常见问题' },
 ]
 </script>
 
 <template>
   <header class="header">
     <div class="wrap inner">
-      <a class="brand" href="#top">
+      <RouterLink class="brand" :to="{ path: '/' }">
         <span class="logo">🐾</span>
         <span class="name">DesktopPet</span>
         <span class="tag">桌宠</span>
-      </a>
+      </RouterLink>
       <nav class="nav">
-        <a v-for="l in links" :key="l.href" :href="l.href">{{ l.label }}</a>
+        <RouterLink v-for="l in links" :key="l.label" :to="l.to">{{ l.label }}</RouterLink>
       </nav>
       <a class="gh" :href="GITHUB_REPO" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
@@ -66,7 +66,8 @@ const links = [
   font-size: 14px;
   color: var(--muted);
 }
-.nav a:hover {
+.nav a:hover,
+.nav a.router-link-active {
   color: var(--ink);
 }
 .gh {

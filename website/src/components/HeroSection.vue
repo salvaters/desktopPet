@@ -18,17 +18,17 @@ const heroModel = {
           放在你的桌面上
         </h1>
         <p class="lead">
-          打字它就在键盘上敲，鼠标移到哪它的手就跟到哪。66 个模型全量内置，
-          透明置顶、点击穿透、右键换肤——一只真正会陪你干活的桌宠。
+          打字它就在键盘上敲，鼠标移到哪它的手就跟到哪。内置 5 个热门模型、
+          模型商店另有 61 个可下载——透明置顶、点击穿透、右键换肤，一只真正会陪你干活的桌宠。
         </p>
         <div class="cta">
-          <a class="btn btn-primary" href="#download">立即下载</a>
+          <RouterLink class="btn btn-primary" :to="{ path: '/', hash: '#download' }">立即下载</RouterLink>
           <a class="btn btn-ghost" :href="GITHUB_REPO" target="_blank" rel="noopener">
             在 GitHub 上查看
           </a>
         </div>
         <ul class="facts">
-          <li><b>66</b> 内置模型</li>
+          <li><b>66</b> 可用模型</li>
           <li><b>2</b> 平台原生体验</li>
           <li><b>0</b> 权限监听键盘</li>
         </ul>

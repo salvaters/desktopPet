@@ -20,7 +20,7 @@ defineProps<{
           <span class="name">{{ m.name }}</span>
         </li>
       </ul>
-      <p class="more">全部 66 个模型见下方<a href="#store">模型商店</a>，下载 zip 导入即用</p>
+      <p class="more">全部 66 个模型见<RouterLink :to="{ name: 'store' }">模型商店</RouterLink>，下载 zip 导入即用</p>
     </div>
   </section>
 </template>
