@@ -2,11 +2,11 @@
 import { GITHUB_REPO } from '../data/site'
 
 const links = [
-  { to: { path: '/', hash: '#features' }, label: '功能' },
-  { to: { path: '/', hash: '#models' }, label: '模型' },
+  { to: { name: 'features' }, label: '功能' },
+  { to: { name: 'models' }, label: '模型' },
   { to: { name: 'store' }, label: '模型商店' },
-  { to: { path: '/', hash: '#download' }, label: '下载' },
-  { to: { path: '/', hash: '#faq' }, label: '常见问题' },
+  { to: { name: 'download' }, label: '下载' },
+  { to: { name: 'faq' }, label: '常见问题' },
 ]
 </script>
 

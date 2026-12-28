@@ -22,7 +22,7 @@ const heroModel = {
           模型商店另有 61 个可下载——透明置顶、点击穿透、右键换肤，一只真正会陪你干活的桌宠。
         </p>
         <div class="cta">
-          <RouterLink class="btn btn-primary" :to="{ path: '/', hash: '#download' }">立即下载</RouterLink>
+          <RouterLink class="btn btn-primary" :to="{ name: 'download' }">立即下载</RouterLink>
           <a class="btn btn-ghost" :href="GITHUB_REPO" target="_blank" rel="noopener">
             在 GitHub 上查看
           </a>

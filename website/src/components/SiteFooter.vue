@@ -12,7 +12,7 @@ import { GITHUB_REPO, RELEASES_URL } from '../data/site'
       <nav class="links">
         <a :href="GITHUB_REPO" target="_blank" rel="noopener">GitHub</a>
         <a :href="RELEASES_URL" target="_blank" rel="noopener">Releases</a>
-        <RouterLink :to="{ path: '/', hash: '#top' }">回到顶部 ↑</RouterLink>
+        <RouterLink :to="{ path: '/' }">回到首页 ↑</RouterLink>
       </nav>
       <p class="note">用 Tauri 2 + Rust + Live2D 制作 · 官网由 Vue 3 构建</p>
     </div>
