@@ -96,6 +96,13 @@ const MESSAGES = {
     updateFail: '更新失败：',
     updateDev: '开发模式不支持检查更新',
     version: '版本',
+    tabModels: '🐱 模型',
+    tabWindow: '🪟 窗口与行为',
+    tabSound: '🔊 声音与输入',
+    tabRemind: '🔔 提醒',
+    tabPomo: '🍅 番茄钟',
+    tabPlugins: '🧩 插件',
+    tabGeneral: '⚙️ 通用',
   },
   'en-US': {
     title: 'Desktop Pet Settings',
@@ -181,6 +188,13 @@ const MESSAGES = {
     updateFail: 'Update failed: ',
     updateDev: 'Update check unavailable in dev mode',
     version: 'Version',
+    tabModels: '🐱 Models',
+    tabWindow: '🪟 Window',
+    tabSound: '🔊 Sound & Input',
+    tabRemind: '🔔 Reminders',
+    tabPomo: '🍅 Pomodoro',
+    tabPlugins: '🧩 Plugins',
+    tabGeneral: '⚙️ General',
   },
 } as const
 
@@ -223,6 +237,19 @@ interface AppConfig {
 const models = ref<ModelInfo[]>([])
 const config = ref<AppConfig | null>(null)
 const message = ref('')
+
+// ---------- 标签页 ----------
+const TABS = [
+  { id: 'models', key: 'tabModels' },
+  { id: 'window', key: 'tabWindow' },
+  { id: 'sound', key: 'tabSound' },
+  { id: 'remind', key: 'tabRemind' },
+  { id: 'pomo', key: 'tabPomo' },
+  { id: 'plugins', key: 'tabPlugins' },
+  { id: 'general', key: 'tabGeneral' },
+] as const
+type TabId = (typeof TABS)[number]['id']
+const activeTab = ref<TabId>('models')
 
 async function refresh() {
   models.value = await invoke<ModelInfo[]>('list_models')
@@ -449,309 +476,400 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="wrap">
-    <div class="title-row">
-      <h1>{{ t.title }}</h1>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">🐾</span>
+        <h1>{{ t.title }}</h1>
+      </div>
+      <nav class="tabs">
+        <button
+          v-for="tab in TABS"
+          :key="tab.id"
+          class="tab"
+          :class="{ active: activeTab === tab.id }"
+          @click="activeTab = tab.id"
+        >
+          {{ t[tab.key] }}
+        </button>
+      </nav>
       <select
+        class="lang"
         :value="config?.language ?? 'zh-CN'"
         @change="patch({ language: ($event.target as HTMLSelectElement).value })"
       >
         <option value="zh-CN">简体中文</option>
         <option value="en-US">English</option>
       </select>
-    </div>
+    </aside>
 
-    <section>
-      <div class="section-head">
-        <h2>{{ t.models }}</h2>
-        <div class="head-actions">
-          <button @click="importModel">{{ t.importModel }}</button>
-          <button @click="openModelStore">{{ t.modelStore }}</button>
-        </div>
-      </div>
-      <p class="hint">{{ t.importHint }}</p>
+    <main class="content">
       <p v-if="message" class="message">{{ message }}</p>
-      <ul class="model-list">
-        <li v-for="m in models" :key="m.id" :class="{ active: m.active }">
-          <img v-if="coverSrc(m)" :src="coverSrc(m)" class="cover" alt="" />
-          <div v-else class="cover placeholder">🐱</div>
-          <div class="meta">
-            <div class="name">
-              {{ m.kind === 'builtin' ? m.name + t.builtinSuffix : m.name }}
-              <span v-if="m.active" class="badge">{{ t.inUse }}</span>
-              <span v-if="m.parameterDriven" class="badge dim">{{ t.paramDriven }}</span>
+
+      <!-- 模型 -->
+      <section v-show="activeTab === 'models'">
+        <div class="section-head">
+          <h2>{{ t.models }}</h2>
+          <div class="head-actions">
+            <button @click="importModel">{{ t.importModel }}</button>
+            <button @click="openModelStore">{{ t.modelStore }}</button>
+          </div>
+        </div>
+        <p class="hint">{{ t.importHint }}</p>
+        <ul class="model-list">
+          <li v-for="m in models" :key="m.id" :class="{ active: m.active }">
+            <img v-if="coverSrc(m)" :src="coverSrc(m)!" class="cover" alt="" />
+            <div v-else class="cover placeholder">🐱</div>
+            <div class="meta">
+              <div class="name">
+                {{ m.kind === 'builtin' ? m.name + t.builtinSuffix : m.name }}
+                <span v-if="m.active" class="badge">{{ t.inUse }}</span>
+                <span v-if="m.parameterDriven" class="badge dim">{{ t.paramDriven }}</span>
+              </div>
+              <div class="id">{{ m.id }}</div>
             </div>
-            <div class="id">{{ m.id }}</div>
-          </div>
+            <div class="actions">
+              <button v-if="!m.active" class="primary" @click="activate(m.id)">{{ t.use }}</button>
+              <button v-if="m.kind === 'installed'" class="danger" @click="remove(m.id)">
+                {{ t.remove }}
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 窗口与行为 -->
+      <section v-if="config" v-show="activeTab === 'window'">
+        <h2>{{ t.tabWindow }}</h2>
+        <div class="row">
+          <label>{{ t.petName }}</label>
+          <input
+            type="text"
+            maxlength="20"
+            :placeholder="t.petNamePlaceholder"
+            :value="config.petName"
+            @change="patch({ petName: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.alwaysOnTop }}</label>
+          <input
+            type="checkbox"
+            :checked="config.alwaysOnTop"
+            @change="patch({ alwaysOnTop: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.clickThrough }}</label>
+          <input
+            type="checkbox"
+            :checked="config.clickThrough"
+            @change="patch({ clickThrough: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.hoverHide(config.hoverHideDelaySecs) }}</label>
+          <input
+            type="checkbox"
+            :checked="config.hoverHide"
+            @change="patch({ hoverHide: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.hoverDelay }}</label>
+          <select
+            :value="config.hoverHideDelaySecs"
+            @change="patch({ hoverHideDelaySecs: Number(($event.target as HTMLSelectElement).value) })"
+          >
+            <option :value="3">{{ t.sec3 }}</option>
+            <option :value="10">{{ t.sec10 }}</option>
+            <option :value="30">{{ t.sec30 }}</option>
+            <option :value="60">{{ t.sec60 }}</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>{{ t.escapeKey }}</label>
+          <select
+            :value="config.holdModifier"
+            @change="patch({ holdModifier: ($event.target as HTMLSelectElement).value })"
+          >
+            <option value="none">{{ t.escNone }}</option>
+            <option value="ShiftLeft">{{ t.escShiftL }}</option>
+            <option value="ShiftRight">{{ t.escShiftR }}</option>
+            <option value="ControlLeft">{{ t.escCtrlL }}</option>
+            <option value="ControlRight">{{ t.escCtrlR }}</option>
+            <option value="AltLeft">{{ t.escAltL }}</option>
+            <option value="MetaLeft">{{ t.escMetaL }}</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 声音与输入 -->
+      <section v-if="config" v-show="activeTab === 'sound'">
+        <h2>{{ t.tabSound }}</h2>
+        <div class="row">
+          <label>{{ t.sound }}</label>
+          <input
+            type="checkbox"
+            :checked="config.soundEnabled"
+            @change="patch({ soundEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.volume(config.soundVolume) }}</label>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            :value="config.soundVolume"
+            @change="patch({ soundVolume: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.gamepad }}</label>
+          <input
+            type="checkbox"
+            :checked="config.gamepadEnabled"
+            @change="patch({ gamepadEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+      </section>
+
+      <!-- 提醒 -->
+      <section v-if="config" v-show="activeTab === 'remind'">
+        <h3>{{ t.wechatSection }}</h3>
+        <div class="row">
+          <label>{{ t.wechatEnabled }}<br /><small class="hint">{{ t.wechatHint }}</small></label>
+          <input
+            type="checkbox"
+            :checked="config.wechatNotifyEnabled"
+            @change="patch({ wechatNotifyEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ wechatStatus }}</label>
           <div class="actions">
-            <button v-if="!m.active" class="primary" @click="activate(m.id)">{{ t.use }}</button>
-            <button v-if="m.kind === 'installed'" class="danger" @click="remove(m.id)">
-              {{ t.remove }}
-            </button>
+            <button @click="checkWechatAccess">{{ t.wechatCheck }}</button>
+            <button class="primary" @click="openWechatSettings">{{ t.wechatOpenSettings }}</button>
           </div>
-        </li>
-      </ul>
-    </section>
+        </div>
 
-    <section v-if="config">
-      <h2>{{ t.windowSection }}</h2>
-      <div class="row">
-        <label>{{ t.petName }}</label>
-        <input
-          type="text"
-          maxlength="20"
-          :placeholder="t.petNamePlaceholder"
-          :value="config.petName"
-          @change="patch({ petName: ($event.target as HTMLInputElement).value })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.alwaysOnTop }}</label>
-        <input
-          type="checkbox"
-          :checked="config.alwaysOnTop"
-          @change="patch({ alwaysOnTop: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.clickThrough }}</label>
-        <input
-          type="checkbox"
-          :checked="config.clickThrough"
-          @change="patch({ clickThrough: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.hoverHide(config.hoverHideDelaySecs) }}</label>
-        <input
-          type="checkbox"
-          :checked="config.hoverHide"
-          @change="patch({ hoverHide: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.hoverDelay }}</label>
-        <select
-          :value="config.hoverHideDelaySecs"
-          @change="patch({ hoverHideDelaySecs: Number(($event.target as HTMLSelectElement).value) })"
-        >
-          <option :value="3">{{ t.sec3 }}</option>
-          <option :value="10">{{ t.sec10 }}</option>
-          <option :value="30">{{ t.sec30 }}</option>
-          <option :value="60">{{ t.sec60 }}</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>{{ t.escapeKey }}</label>
-        <select
-          :value="config.holdModifier"
-          @change="patch({ holdModifier: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="none">{{ t.escNone }}</option>
-          <option value="ShiftLeft">{{ t.escShiftL }}</option>
-          <option value="ShiftRight">{{ t.escShiftR }}</option>
-          <option value="ControlLeft">{{ t.escCtrlL }}</option>
-          <option value="ControlRight">{{ t.escCtrlR }}</option>
-          <option value="AltLeft">{{ t.escAltL }}</option>
-          <option value="MetaLeft">{{ t.escMetaL }}</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>{{ t.sound }}</label>
-        <input
-          type="checkbox"
-          :checked="config.soundEnabled"
-          @change="patch({ soundEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.volume(config.soundVolume) }}</label>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          :value="config.soundVolume"
-          @change="patch({ soundVolume: Number(($event.target as HTMLInputElement).value) })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.gamepad }}</label>
-        <input
-          type="checkbox"
-          :checked="config.gamepadEnabled"
-          @change="patch({ gamepadEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.autoStart }}</label>
-        <input
-          type="checkbox"
-          :checked="autoStart"
-          @change="toggleAutoStart(($event.target as HTMLInputElement).checked)"
-        />
-      </div>
+        <h3>{{ t.workSection }}</h3>
+        <div class="row">
+          <label>{{ t.workEnabled }}</label>
+          <input
+            type="checkbox"
+            :checked="config.workEnabled"
+            @change="patch({ workEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.workStart }}</label>
+          <input
+            type="time"
+            :value="config.workStart"
+            @change="patch({ workStart: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.workEnd }}</label>
+          <input
+            type="time"
+            :value="config.workEnd"
+            @change="patch({ workEnd: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.workDays }}</label>
+          <div class="actions">
+            <label v-for="d in 7" :key="d" class="day">
+              <input
+                type="checkbox"
+                :checked="config.workDays.includes(d)"
+                @change="toggleWorkDay(d, ($event.target as HTMLInputElement).checked)"
+              />
+              {{ t.workDaysShort[d - 1] }}
+            </label>
+          </div>
+        </div>
+        <div class="row">
+          <label>{{ t.workEarly }}<br /><small class="hint">{{ t.workEarlyHint }}</small></label>
+          <input
+            type="number"
+            min="0"
+            max="120"
+            :value="config.workRemindEarlyMin"
+            @change="patch({ workRemindEarlyMin: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.workNow }}</label>
+          <div class="actions">
+            <button v-if="!workEarlyOff" class="primary" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</button>
+            <button v-else @click="doResumeWork">{{ t.workResumeBtn }}</button>
+          </div>
+        </div>
 
-      <h2>{{ t.workSection }}</h2>
-      <div class="row">
-        <label>{{ t.workEnabled }}</label>
-        <input
-          type="checkbox"
-          :checked="config.workEnabled"
-          @change="patch({ workEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.workStart }}</label>
-        <input
-          type="time"
-          :value="config.workStart"
-          @change="patch({ workStart: ($event.target as HTMLInputElement).value })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.workEnd }}</label>
-        <input
-          type="time"
-          :value="config.workEnd"
-          @change="patch({ workEnd: ($event.target as HTMLInputElement).value })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.workDays }}</label>
-        <div class="actions">
-          <label v-for="d in 7" :key="d" class="day">
-            <input
-              type="checkbox"
-              :checked="config.workDays.includes(d)"
-              @change="toggleWorkDay(d, ($event.target as HTMLInputElement).checked)"
-            />
-            {{ t.workDaysShort[d - 1] }}
+        <h3>{{ t.aiSection }}</h3>
+        <div class="row">
+          <label>{{ t.aiUsageEnabled }}<br /><small class="hint">{{ t.aiUsageHint }}</small></label>
+          <input
+            type="checkbox"
+            :checked="config.aiUsageEnabled"
+            @change="patch({ aiUsageEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+        </div>
+      </section>
+
+      <!-- 番茄钟 -->
+      <section v-if="config" v-show="activeTab === 'pomo'">
+        <h2>{{ t.pomoSection }}</h2>
+        <div class="row">
+          <label>{{ t.workMin }}</label>
+          <input
+            type="number"
+            min="1"
+            max="120"
+            :value="config.pomodoroWorkMin"
+            @change="patch({ pomodoroWorkMin: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.breakMin }}</label>
+          <input
+            type="number"
+            min="1"
+            max="60"
+            :value="config.pomodoroBreakMin"
+            @change="patch({ pomodoroBreakMin: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.status }}{{ pomodoroStatusText }}</label>
+          <div class="actions">
+            <button v-if="pomodoroStatus.phase === 'idle'" class="primary" @click="pomodoroStart">
+              {{ t.start }}
+            </button>
+            <button v-else class="danger" @click="pomodoroStop">{{ t.stop }}</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 插件 -->
+      <section v-show="activeTab === 'plugins'">
+        <h2>{{ t.pluginsSection }}</h2>
+        <div class="row" v-for="p in plugins" :key="p.id">
+          <label>{{ pluginName(p.id) }}</label>
+          <input
+            type="checkbox"
+            :checked="p.enabled"
+            @change="togglePlugin(p.id, ($event.target as HTMLInputElement).checked)"
+          />
+        </div>
+        <div class="row">
+          <label>{{ t.keysTyped(typingCount) }}</label>
+        </div>
+      </section>
+
+      <!-- 通用 -->
+      <section v-show="activeTab === 'general'">
+        <h2>{{ t.tabGeneral }}</h2>
+        <div class="row" v-if="config">
+          <label>{{ t.language }}</label>
+          <select
+            :value="config?.language ?? 'zh-CN'"
+            @change="patch({ language: ($event.target as HTMLSelectElement).value })"
+          >
+            <option value="zh-CN">简体中文</option>
+            <option value="en-US">English</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>{{ t.autoStart }}</label>
+          <input
+            type="checkbox"
+            :checked="autoStart"
+            @change="toggleAutoStart(($event.target as HTMLInputElement).checked)"
+          />
+        </div>
+        <div class="row">
+          <label>
+            {{ t.version }} v{{ appVersion }}
+            <span v-if="updateStatus" class="message">{{ updateStatus }}</span>
           </label>
-        </div>
-      </div>
-      <div class="row">
-        <label>{{ t.workEarly }}<br /><small class="hint">{{ t.workEarlyHint }}</small></label>
-        <input
-          type="number"
-          min="0"
-          max="120"
-          :value="config.workRemindEarlyMin"
-          @change="patch({ workRemindEarlyMin: Number(($event.target as HTMLInputElement).value) })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.workNow }}</label>
-        <div class="actions">
-          <button v-if="!workEarlyOff" class="primary" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</button>
-          <button v-else @click="doResumeWork">{{ t.workResumeBtn }}</button>
-        </div>
-      </div>
-
-      <h2>{{ t.wechatSection }}</h2>
-      <div class="row">
-        <label>{{ t.wechatEnabled }}<br /><small class="hint">{{ t.wechatHint }}</small></label>
-        <input
-          type="checkbox"
-          :checked="config.wechatNotifyEnabled"
-          @change="patch({ wechatNotifyEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ wechatStatus }}</label>
-        <div class="actions">
-          <button @click="checkWechatAccess">{{ t.wechatCheck }}</button>
-          <button class="primary" @click="openWechatSettings">{{ t.wechatOpenSettings }}</button>
-        </div>
-      </div>
-
-      <h2>{{ t.aiSection }}</h2>
-      <div class="row">
-        <label>{{ t.aiUsageEnabled }}<br /><small class="hint">{{ t.aiUsageHint }}</small></label>
-        <input
-          type="checkbox"
-          :checked="config.aiUsageEnabled"
-          @change="patch({ aiUsageEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-      </div>
-
-      <h2>{{ t.pomoSection }}</h2>
-      <div class="row">
-        <label>{{ t.workMin }}</label>
-        <input
-          type="number"
-          min="1"
-          max="120"
-          :value="config.pomodoroWorkMin"
-          @change="patch({ pomodoroWorkMin: Number(($event.target as HTMLInputElement).value) })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.breakMin }}</label>
-        <input
-          type="number"
-          min="1"
-          max="60"
-          :value="config.pomodoroBreakMin"
-          @change="patch({ pomodoroBreakMin: Number(($event.target as HTMLInputElement).value) })"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.status }}{{ pomodoroStatusText }}</label>
-        <div class="actions">
-          <button v-if="pomodoroStatus.phase === 'idle'" class="primary" @click="pomodoroStart">
-            {{ t.start }}
+          <button :disabled="checking" @click="checkUpdate">
+            {{ checking ? t.updateChecking : t.updateCheck }}
           </button>
-          <button v-else class="danger" @click="pomodoroStop">{{ t.stop }}</button>
         </div>
-      </div>
-      <div class="row">
-        <label>{{ t.language }}</label>
-        <select
-          :value="config?.language ?? 'zh-CN'"
-          @change="patch({ language: ($event.target as HTMLSelectElement).value })"
-        >
-          <option value="zh-CN">简体中文</option>
-          <option value="en-US">English</option>
-        </select>
-      </div>
-      <h2>{{ t.pluginsSection }}</h2>
-      <div class="row" v-for="p in plugins" :key="p.id">
-        <label>{{ pluginName(p.id) }}</label>
-        <input
-          type="checkbox"
-          :checked="p.enabled"
-          @change="togglePlugin(p.id, ($event.target as HTMLInputElement).checked)"
-        />
-      </div>
-      <div class="row">
-        <label>{{ t.keysTyped(typingCount) }}</label>
-      </div>
-
-      <div class="row">
-        <label>
-          {{ t.version }} v{{ appVersion }}
-          <span v-if="updateStatus" class="message">{{ updateStatus }}</span>
-        </label>
-        <button :disabled="checking" @click="checkUpdate">
-          {{ checking ? t.updateChecking : t.updateCheck }}
-        </button>
-      </div>
-    </section>
+      </section>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.wrap {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 28px 24px 48px;
-}
-.title-row {
+.layout {
   display: flex;
-  justify-content: space-between;
+  min-height: 100vh;
+}
+.sidebar {
+  width: 200px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 14px;
+  border-right: 1px solid #e8e9ed;
+  background: #f7f8fa;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+}
+.brand {
+  display: flex;
   align-items: center;
-  margin-bottom: 20px;
+  gap: 8px;
+  padding: 0 6px;
+}
+.brand-icon {
+  font-size: 20px;
+}
+.brand h1 {
+  font-size: 16px;
+  margin: 0;
+  color: #1f2023;
+}
+.tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tab {
+  text-align: left;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #2b2c30;
+}
+.tab:hover {
+  background: #ececf0;
+}
+.tab.active {
+  background: #4c8bf5;
+  color: #fff;
+}
+.lang {
+  margin: 0 4px;
+}
+.content {
+  flex: 1;
+  min-width: 0;
+  max-width: 720px;
+  padding: 24px 24px 48px;
 }
 h1 {
   font-size: 22px;
@@ -761,7 +879,12 @@ h1 {
 h2 {
   font-size: 15px;
   color: #8a8b92;
-  margin: 24px 0 12px;
+  margin: 0 0 12px;
+}
+h3 {
+  font-size: 14px;
+  color: #8a8b92;
+  margin: 20px 0 6px;
 }
 section {
   background: #ffffff;
