@@ -100,8 +100,11 @@ mod imp {
                     continue;
                 }
             };
+            // record.app_id 是 app 表的外键（整数），必须 JOIN 出 bundle identifier 再匹配
             let Ok(mut stmt) = conn.prepare(
-                "SELECT rec_id, app_id, data FROM record WHERE rec_id > ?1 ORDER BY rec_id ASC LIMIT 30",
+                "SELECT r.rec_id, a.identifier, r.data FROM record r \
+                 JOIN app a ON a.app_id = r.app_id \
+                 WHERE r.rec_id > ?1 ORDER BY r.rec_id ASC LIMIT 30",
             ) else {
                 continue;
             };
