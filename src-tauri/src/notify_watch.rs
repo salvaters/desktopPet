@@ -68,7 +68,8 @@ mod imp {
         let mut last_rec_id: Option<i64> = None;
         let mut warn_logged = false;
         loop {
-            std::thread::sleep(Duration::from_secs(1));
+            // 库很小（拷贝仅几毫秒），300ms 轮询让提醒接近实时
+            std::thread::sleep(Duration::from_millis(300));
             if !enabled(&app) {
                 last_rec_id = None;
                 warn_logged = false;
