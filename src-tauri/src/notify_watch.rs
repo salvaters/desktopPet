@@ -253,19 +253,27 @@ mod imp {
         best
     }
 
-    /// 从 record.data（NSKeyedArchiver 二进制 plist）提取 (title, body)
+    /// 从 record.data 提取 (title, body)。
+    /// 两种格式：NSKeyedArchiver（$objects/$top）；或普通 plist 字典（直接含 req.titl/req.body）。
     pub fn parse_notification(data: &[u8]) -> Option<(String, String)> {
         if data.is_empty() {
             return None;
         }
         let val = Value::from_reader(Cursor::new(data)).ok()?;
         let dict = val.as_dictionary()?;
-        let objects = dict.get("$objects")?.as_array()?;
-        let top = dict.get("$top")?.as_dictionary()?;
-        let root = top.get("root")?;
-        let root_idx = uid_of(root)?;
-        let root_obj = objects.get(root_idx)?;
-        let av = resolve(root_obj, objects, 0);
+        if let (Some(objects), Some(top)) = (
+            dict.get("$objects").and_then(|v| v.as_array()),
+            dict.get("$top").and_then(|v| v.as_dictionary()),
+        ) {
+            // NSKeyedArchiver：经 UID 表还原对象图
+            let root = top.get("root")?;
+            let root_idx = uid_of(root)?;
+            let root_obj = objects.get(root_idx)?;
+            let av = resolve(root_obj, objects, 0);
+            return find_fields(&av);
+        }
+        // 普通字典：无 UID 引用，直接展开（UID 解析用空表，遇到即视为 Other）
+        let av = resolve(&val, &[], 0);
         find_fields(&av)
     }
 
