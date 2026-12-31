@@ -566,25 +566,22 @@ onMounted(() => {
                 </span>
               </div>
               <div v-if="g.variants.length > 1" class="variants">
-                <span
-                  v-for="v in g.variants"
-                  :key="v.m.id"
-                  class="variant"
-                  :class="{ on: v.m.active }"
-                  role="button"
-                  tabindex="0"
-                  @click="activate(v.m.id)"
-                  @keydown.enter="activate(v.m.id)"
+                <select
+                  class="variant-select"
+                  :value="groupCover(g).id"
+                  @change="activate(($event.target as HTMLSelectElement).value)"
                 >
-                  {{ v.mode || v.m.name }}
-                  <i
-                    v-if="v.m.kind === 'installed'"
-                    class="x"
-                    :title="t.remove"
-                    @click.stop="remove(v.m.id)"
-                    >×</i
-                  >
-                </span>
+                  <option v-for="v in g.variants" :key="v.m.id" :value="v.m.id">
+                    {{ v.mode || v.m.name }}
+                  </option>
+                </select>
+                <button
+                  v-if="groupCover(g).kind === 'installed'"
+                  class="danger sm"
+                  @click="remove(groupCover(g).id)"
+                >
+                  {{ t.remove }}
+                </button>
               </div>
               <div class="id">{{ groupCover(g).id }}</div>
             </div>
@@ -1029,40 +1026,25 @@ section {
 }
 .variants {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   margin-top: 6px;
 }
-.variant {
+.variant-select {
   font-size: 12px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 8px;
   border: 1px solid #d8d9de;
   background: #fff;
   color: #3a3b41;
   cursor: pointer;
-  user-select: none;
-  transition:
-    background-color 0.15s,
-    color 0.15s,
-    border-color 0.15s;
 }
-.variant:hover {
+.variant-select:hover {
   border-color: #4c8bf5;
-  color: #4c8bf5;
 }
-.variant.on {
-  background: #4c8bf5;
-  border-color: #4c8bf5;
-  color: #fff;
-}
-.variant .x {
-  font-style: normal;
-  margin-left: 6px;
-  opacity: 0.55;
-}
-.variant .x:hover {
-  opacity: 1;
+button.danger.sm {
+  font-size: 12px;
+  padding: 3px 10px;
 }
 .badge {
   font-size: 11px;
