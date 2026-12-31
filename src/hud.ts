@@ -74,7 +74,6 @@ function getStatusText(): string | null {
 
 export function initHud(deps: HudDeps): ChatApi {
   return initChat({
-    hud: hudEl,
     language: () => cfg.language,
     petName: () => cfg.petName,
     setInteractive: deps.setInteractive,

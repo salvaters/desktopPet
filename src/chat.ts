@@ -1,5 +1,5 @@
 /**
- * 桌宠对话面板：HUD 胶囊按钮唤起。
+ * 桌宠对话面板：模型底部居中的圆形 sparkles 按钮唤起。
  * 布局约定：打开时窗口向上扩展 CHAT_ZONE_H 像素（main.ts 的 fit() 负责），
  * 面板占据扩展出的顶部区域，与底部模型互不遮挡。
  * 样式：毛玻璃深色面板；用户渐变气泡 / 宠物白底气泡。
@@ -13,8 +13,6 @@ export interface ChatMessage {
 }
 
 export interface ChatDeps {
-  /** HUD 容器：对话按钮作为最右元素插入其中（与徽章同一行） */
-  hud: HTMLElement
   language: () => string
   petName: () => string
   /** 面板位于模型包围盒之外，打开期间需要窗口强制可交互（否则穿透吃不到点击） */
@@ -51,13 +49,17 @@ export function initChat(deps: ChatDeps): ChatApi {
   let sending = false
   let statusTimer = 0
 
-  // ---- 对话按钮（HUD 最右侧，与徽章同一 pill 样式） ----
+  // ---- AI 聊天按钮（模型底部居中悬浮，sparkles 图标） ----
   const btn = document.createElement('div')
-  btn.textContent = '💬'
-  btn.title = '聊天'
+  btn.title = 'AI 聊天'
+  btn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>'
   btn.style.cssText =
-    'background:rgba(20,20,24,0.72);color:#fff;padding:2px 8px;border-radius:999px;cursor:pointer;pointer-events:auto'
-  deps.hud.appendChild(btn)
+    'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:500;' +
+    'width:26px;height:26px;display:flex;align-items:center;justify-content:center;' +
+    'background:rgba(20,20,24,0.72);color:#fff;border-radius:999px;cursor:pointer;' +
+    'pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,0.25);transition:background 0.15s'
+  document.body.appendChild(btn)
 
   // ---- 面板 ----
   const panel = document.createElement('div')
@@ -168,7 +170,7 @@ export function initChat(deps: ChatDeps): ChatApi {
 
   function setOpen(open: boolean): void {
     panel.style.display = open ? 'flex' : 'none'
-    btn.style.background = open ? 'rgba(255,255,255,0.25)' : 'rgba(20,20,24,0.72)'
+    btn.style.background = open ? 'rgba(76,139,245,0.9)' : 'rgba(20,20,24,0.72)'
     deps.setInteractive(open)
     deps.onOpenChange(open)
     if (open) {

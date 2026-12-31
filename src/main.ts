@@ -206,7 +206,10 @@ function onMouseBtn(pressedDown: boolean, button: string): void {
   if (button !== 'Left' || !cursorLocal) return
   const now = Date.now()
   if (pressedDown) {
-    const part = hitPart(cursorLocal.x, cursorLocal.y)
+    // 对话 UI（按钮/面板）上的按下不触发拖拽与拍一拍，让 DOM click 正常派发给按钮
+    const part = chat.isHovering(cursorLocal.x, cursorLocal.y)
+      ? null
+      : hitPart(cursorLocal.x, cursorLocal.y)
     if (part) {
       press = { x: cursorLocal.x, y: cursorLocal.y, t: now, part }
       void invoke('start_window_drag').catch(() => {})
