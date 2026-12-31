@@ -63,9 +63,9 @@ fn open_settings(app: &AppHandle) {
     let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
         .title("桌宠设置")
         .inner_size(880.0, 640.0)
-        .min_inner_size(720.0, 520.0)
         .center()
-        .resizable(true)
+        .resizable(false) // 固定大小：禁止拖拽缩放与最大化
+        .maximizable(false)
         .build();
 }
 

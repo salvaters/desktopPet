@@ -36,9 +36,6 @@ function activeVariant(g: ModelGroup) {
 function coverModel(g: ModelGroup): ModelInfo {
   return (activeVariant(g) ?? g.variants[0]).m
 }
-function selectedVariantOf(g: ModelGroup) {
-  return g.variants.find((v) => v.m.id === props.selectedId)
-}
 </script>
 
 <template>
@@ -66,15 +63,6 @@ function selectedVariantOf(g: ModelGroup) {
           class="w-44"
           @update:model-value="emit('select', String($event))"
         />
-        <UButton
-          v-if="selectedVariantOf(g)?.m.kind === 'installed'"
-          color="error"
-          variant="soft"
-          size="xs"
-          @click="emit('remove', selectedId)"
-        >
-          {{ t.remove }}
-        </UButton>
       </div>
       <div class="id">{{ coverModel(g).id }}</div>
     </div>
