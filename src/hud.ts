@@ -112,9 +112,9 @@ const PLUGIN_HUD_TEXT: Record<string, Record<string, string>> = {
   },
 }
 let pluginHideTimer = 0
-function showNotice(text: string, durationMs = 12000): void {
-  // 带桌宠昵称前缀：如「小喵：上班啦！…」
-  const name = (cfg.petName ?? '').trim()
+function showNotice(text: string, durationMs = 12000, prefix?: string): void {
+  // 默认带桌宠昵称前缀：如「小喵：上班啦！…」；调用方可覆盖（如微信提醒用「微信：」）
+  const name = prefix ?? (cfg.petName ?? '').trim()
   pluginBadge.textContent = name ? `${name}${cfg.language === 'en-US' ? ': ' : '：'}${text}` : text
   pluginBadge.style.display = 'block'
   window.clearTimeout(pluginHideTimer)
@@ -135,7 +135,7 @@ listen<{ title: string; body: string }>('pet:wechat', ({ payload }) => {
   const title = (payload.title ?? '').trim()
   const body = (payload.body ?? '').trim()
   const text = [title, body].filter(Boolean).join(zh ? '：' : ': ')
-  if (text) showNotice(`💬 ${text}`, 15000)
+  if (text) showNotice(`💬 ${text}`, 15000, zh ? '微信' : 'WeChat')
 })
 
 // ---------- 上下班作息（工作时段提醒 / 状态徽章 / 提前下班） ----------
