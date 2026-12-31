@@ -352,6 +352,7 @@ fn main() {
             chat::chat_send,
             quota::query_ai_quota,
             commands::open_chat_window,
+            commands::open_wechat,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

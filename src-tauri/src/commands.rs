@@ -19,6 +19,23 @@ pub fn open_chat_window(app: AppHandle) {
     crate::open_chat(&app);
 }
 
+/// 打开微信（点击宠物身上的微信通知气泡时调用）
+#[tauri::command]
+pub fn open_wechat() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .args(["-b", "com.tencent.xinWeChat"])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("仅支持 macOS".into())
+    }
+}
+
 /// 开始原生拖拽（宠物身上按下左键时由前端触发）
 #[tauri::command]
 pub fn start_window_drag(window: tauri::WebviewWindow) {

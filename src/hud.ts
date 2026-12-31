@@ -33,8 +33,26 @@ document.body.appendChild(hudEl)
 
 // ---------- 底部工具条（AI 聊天等） ----------
 
+/** 当前通知气泡是否可点击跳微信（仅微信通知为 true） */
+let noticeOpensWechat = false
+
+const inRect = (el: HTMLElement, x: number, y: number): boolean => {
+  const r = el.getBoundingClientRect()
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+}
+
+pluginBadge.addEventListener('click', () => {
+  if (noticeOpensWechat) void invoke('open_wechat').catch(() => {})
+})
+
 export function initHud(): ChatApi {
-  return initChat()
+  const chat = initChat()
+  // 悬停可交互 = 工具条 ∪ 可点击的微信通知气泡（气泡压在模型上时点击不被拖拽吞掉）
+  return {
+    isHovering: (x, y) =>
+      chat.isHovering(x, y) ||
+      (noticeOpensWechat && pluginBadge.style.display !== 'none' && inRect(pluginBadge, x, y)),
+  }
 }
 
 // ---------- 番茄钟徽章 ----------
@@ -60,7 +78,7 @@ const PLUGIN_HUD_TEXT: Record<string, string> = {
 /** 通知数据上限：正文先归一化空白再截断（视觉另由 CSS 两行 clamp 兜底） */
 const NOTICE_MAX_CHARS = 80
 let pluginHideTimer = 0
-function showNotice(text: string, durationMs = 12000, prefix?: string): void {
+function showNotice(text: string, durationMs = 12000, prefix?: string, opensWechat = false): void {
   // 默认带桌宠昵称前缀：如「小喵：上班啦！…」；调用方可覆盖（如微信提醒用「微信：」）
   const name = prefix ?? (cfg.petName ?? '').trim()
   // 长消息保护：换行/连续空白压成单空格，超长截断，避免撑爆小窗口
@@ -68,9 +86,15 @@ function showNotice(text: string, durationMs = 12000, prefix?: string): void {
   const cut = clean.length > NOTICE_MAX_CHARS ? `${clean.slice(0, NOTICE_MAX_CHARS)}…` : clean
   pluginBadge.textContent = name ? `${name}：${cut}` : cut
   pluginBadge.style.display = '-webkit-box'
+  // 微信通知可点击打开微信；其余通知保持纯展示（pointer-events 跟随 hudEl 为 none）
+  noticeOpensWechat = opensWechat
+  pluginBadge.style.pointerEvents = opensWechat ? 'auto' : ''
+  pluginBadge.style.cursor = opensWechat ? 'pointer' : ''
+  pluginBadge.title = opensWechat ? '点击打开微信' : ''
   window.clearTimeout(pluginHideTimer)
   pluginHideTimer = window.setTimeout(() => {
     pluginBadge.style.display = 'none'
+    noticeOpensWechat = false
   }, durationMs)
 }
 listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload }) => {
@@ -80,12 +104,12 @@ listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload })
   )
 })
 
-// 微信消息提醒（系统通知监听）
+// 微信消息提醒（系统通知监听）；点击气泡打开微信
 listen<{ title: string; body: string }>('pet:wechat', ({ payload }) => {
   const title = (payload.title ?? '').trim()
   const body = (payload.body ?? '').trim()
   const text = [title, body].filter(Boolean).join('：')
-  if (text) showNotice(`💬 ${text}`, 15000, '微信')
+  if (text) showNotice(text, 15000, '微信', true)
 })
 
 // ---------- 上下班作息（工作时段提醒 / 状态徽章 / 提前下班） ----------
