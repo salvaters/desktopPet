@@ -32,8 +32,12 @@ workBadge.style.cssText = pillCss + ';color:#7ee787'
 // AI 用量徽章（设置里开启）：与工作徽章同款展示，点击手动刷新
 const aiBadge = document.createElement('div')
 aiBadge.style.cssText = pillCss + ';color:#7ee787;cursor:pointer;display:none'
+// 通知徽章（微信/插件）：圆角矩形 + 最多两行，超长自动省略，不会撑破小窗口
 const pluginBadge = document.createElement('div')
-pluginBadge.style.cssText = pillCss + ';color:#ffd166'
+pluginBadge.style.cssText =
+  'background:rgba(20,20,24,0.72);color:#ffd166;padding:4px 10px;border-radius:10px;display:none;' +
+  'max-width:100%;box-sizing:border-box;overflow:hidden;word-break:break-all;line-height:1.5;' +
+  '-webkit-line-clamp:2;-webkit-box-orient:vertical'
 hudEl.append(workBadge, aiBadge, pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
 
@@ -100,12 +104,17 @@ listen<{ phase: string; remaining?: number }>('pet:pomodoro', ({ payload }) => {
 const PLUGIN_HUD_TEXT: Record<string, string> = {
   takeBreak: '该休息一下啦，喝口水吧 ~',
 }
+/** 通知数据上限：正文先归一化空白再截断（视觉另由 CSS 两行 clamp 兜底） */
+const NOTICE_MAX_CHARS = 80
 let pluginHideTimer = 0
 function showNotice(text: string, durationMs = 12000, prefix?: string): void {
   // 默认带桌宠昵称前缀：如「小喵：上班啦！…」；调用方可覆盖（如微信提醒用「微信：」）
   const name = prefix ?? (cfg.petName ?? '').trim()
-  pluginBadge.textContent = name ? `${name}：${text}` : text
-  pluginBadge.style.display = 'block'
+  // 长消息保护：换行/连续空白压成单空格，超长截断，避免撑爆小窗口
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const cut = clean.length > NOTICE_MAX_CHARS ? `${clean.slice(0, NOTICE_MAX_CHARS)}…` : clean
+  pluginBadge.textContent = name ? `${name}：${cut}` : cut
+  pluginBadge.style.display = '-webkit-box'
   window.clearTimeout(pluginHideTimer)
   pluginHideTimer = window.setTimeout(() => {
     pluginBadge.style.display = 'none'
