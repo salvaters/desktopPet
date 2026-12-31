@@ -548,8 +548,8 @@ onMounted(() => {
       </main>
     </div>
 
-    <!-- 删除模型确认弹窗 -->
-    <UModal v-model:open="removeOpen" :title="t.removeTitle">
+    <!-- 删除模型确认弹窗（窄版） -->
+    <UModal v-model:open="removeOpen" :title="t.removeTitle" :ui="{ content: 'max-w-[340px]' }">
       <template #body>
         <p class="remove-desc">{{ t.removeConfirm(removeTarget) }}</p>
       </template>
