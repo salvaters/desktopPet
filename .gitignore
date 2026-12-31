@@ -19,3 +19,7 @@ wanko_ja/
 
 # 更新签名密钥密码（本地留存，CI Secrets 已存一份；绝不可提交）
 .tauri-signing-key.password
+
+# IDE
+.idea/
+.openidea/

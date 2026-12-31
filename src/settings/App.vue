@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { listen, emit } from '@tauri-apps/api/event'
@@ -283,6 +283,12 @@ function selOf(g: ModelGroup): string {
 function variantOf(g: ModelGroup, id: string): ModelVariant | undefined {
   return g.variants.find((v) => v.m.id === id)
 }
+function variantItems(g: ModelGroup): { label: string; value: string }[] {
+  return g.variants.map((v) => ({
+    label: `${v.mode || v.m.name}${v.m.active ? `（${t.value.inUse}）` : ''}`,
+    value: v.m.id,
+  }))
+}
 
 // ---------- 标签页 ----------
 const TABS = [
@@ -497,6 +503,37 @@ function coverSrc(m: ModelInfo): string | null {
   return convertFileSrc(m.cover)
 }
 
+// ---------- 下拉/滑块选项 ----------
+const langItems = [
+  { label: '简体中文', value: 'zh-CN' },
+  { label: 'English', value: 'en-US' },
+]
+const hoverDelayItems = computed(() => [
+  { label: t.value.sec3, value: 3 },
+  { label: t.value.sec10, value: 10 },
+  { label: t.value.sec30, value: 30 },
+  { label: t.value.sec60, value: 60 },
+])
+const escapeKeyItems = computed(() => [
+  { label: t.value.escNone, value: 'none' },
+  { label: t.value.escShiftL, value: 'ShiftLeft' },
+  { label: t.value.escShiftR, value: 'ShiftRight' },
+  { label: t.value.escCtrlL, value: 'ControlLeft' },
+  { label: t.value.escCtrlR, value: 'ControlRight' },
+  { label: t.value.escAltL, value: 'AltLeft' },
+  { label: t.value.escMetaL, value: 'MetaLeft' },
+])
+
+// 音量滑块：0-100 本地值，拖动结束（@change）才提交配置
+const volume = ref(60)
+watch(
+  () => config.value?.soundVolume,
+  (v) => {
+    if (v !== undefined) volume.value = Math.round(v * 100)
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
   void refresh()
   void getVersion()
@@ -522,365 +559,349 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-icon">🐾</span>
-        <h1>{{ t.title }}</h1>
-      </div>
-      <nav class="tabs">
-        <button
-          v-for="tab in TABS"
-          :key="tab.id"
-          class="tab"
-          :class="{ active: activeTab === tab.id }"
-          @click="activeTab = tab.id"
-        >
-          {{ t[tab.key] }}
-        </button>
-      </nav>
-      <select
-        class="lang"
-        :value="config?.language ?? 'zh-CN'"
-        @change="patch({ language: ($event.target as HTMLSelectElement).value })"
-      >
-        <option value="zh-CN">简体中文</option>
-        <option value="en-US">English</option>
-      </select>
-    </aside>
-
-    <main class="content">
-      <p v-if="message" class="message">{{ message }}</p>
-
-      <!-- 模型 -->
-      <section v-show="activeTab === 'models'">
-        <div class="section-head">
-          <h2>{{ t.models }}</h2>
-          <div class="head-actions">
-            <button @click="importModel">{{ t.importModel }}</button>
-            <button @click="openModelStore">{{ t.modelStore }}</button>
-          </div>
+  <UApp>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-icon">🐾</span>
+          <h1>{{ t.title }}</h1>
         </div>
-        <p class="hint">{{ t.importHint }}</p>
-        <ul class="model-list">
-          <li v-for="g in modelGroups" :key="g.base" :class="{ active: !!groupActive(g) }">
-            <img v-if="coverSrc(groupCover(g))" :src="coverSrc(groupCover(g))!" class="cover" alt="" />
-            <div v-else class="cover placeholder">🐱</div>
-            <div class="meta">
-              <div class="name">
-                {{ g.base }}
-                <span v-if="groupActive(g)" class="badge">{{ t.inUse }}</span>
-                <span v-if="g.variants.some((v) => v.m.parameterDriven)" class="badge dim">
-                  {{ t.paramDriven }}
-                </span>
+        <nav class="tabs">
+          <button
+            v-for="tab in TABS"
+            :key="tab.id"
+            class="tab"
+            :class="{ active: activeTab === tab.id }"
+            @click="activeTab = tab.id"
+          >
+            {{ t[tab.key] }}
+          </button>
+        </nav>
+        <USelect
+          :model-value="config?.language ?? 'zh-CN'"
+          :items="langItems"
+          class="lang"
+          @update:model-value="patch({ language: String($event) })"
+        />
+      </aside>
+
+      <main class="content">
+        <UAlert v-if="message" color="info" variant="soft" :title="message" class="mb-3" />
+
+        <!-- 模型 -->
+        <section v-show="activeTab === 'models'">
+          <div class="section-head">
+            <h2>{{ t.models }}</h2>
+            <div class="head-actions">
+              <UButton variant="soft" size="sm" @click="importModel">{{ t.importModel }}</UButton>
+              <UButton variant="outline" size="sm" @click="openModelStore">{{ t.modelStore }}</UButton>
+            </div>
+          </div>
+          <p class="hint">{{ t.importHint }}</p>
+          <ul class="model-list">
+            <li v-for="g in modelGroups" :key="g.base" :class="{ active: !!groupActive(g) }">
+              <img v-if="coverSrc(groupCover(g))" :src="coverSrc(groupCover(g))!" class="cover" alt="" />
+              <div v-else class="cover placeholder">🐱</div>
+              <div class="meta">
+                <div class="name">
+                  {{ g.base }}
+                  <UBadge v-if="groupActive(g)" color="primary" size="sm">{{ t.inUse }}</UBadge>
+                  <UBadge v-if="g.variants.some((v) => v.m.parameterDriven)" color="neutral" variant="subtle" size="sm">
+                    {{ t.paramDriven }}
+                  </UBadge>
+                </div>
+                <div v-if="g.variants.length > 1" class="variants">
+                  <USelect
+                    :model-value="selOf(g)"
+                    :items="variantItems(g)"
+                    size="sm"
+                    class="w-44"
+                    @update:model-value="selectedVariant[g.base] = String($event)"
+                  />
+                  <UButton
+                    v-if="variantOf(g, selOf(g))?.m.kind === 'installed'"
+                    color="error"
+                    variant="soft"
+                    size="xs"
+                    @click="remove(selOf(g))"
+                  >
+                    {{ t.remove }}
+                  </UButton>
+                </div>
+                <div class="id">{{ groupCover(g).id }}</div>
               </div>
-              <div v-if="g.variants.length > 1" class="variants">
-                <select
-                  class="variant-select"
-                  :value="selOf(g)"
-                  @change="selectedVariant[g.base] = ($event.target as HTMLSelectElement).value"
+              <div class="actions">
+                <UButton
+                  v-if="groupActive(g)?.m.id !== selOf(g)"
+                  size="sm"
+                  @click="activate(selOf(g))"
                 >
-                  <option v-for="v in g.variants" :key="v.m.id" :value="v.m.id">
-                    {{ v.mode || v.m.name }}{{ v.m.active ? `（${t.inUse}）` : '' }}
-                  </option>
-                </select>
-                <button
-                  v-if="variantOf(g, selOf(g))?.m.kind === 'installed'"
-                  class="danger sm"
-                  @click="remove(selOf(g))"
+                  {{ t.use }}
+                </UButton>
+                <UButton
+                  v-if="g.variants.length === 1 && g.variants[0].m.kind === 'installed'"
+                  color="error"
+                  variant="soft"
+                  size="sm"
+                  @click="remove(g.variants[0].m.id)"
                 >
                   {{ t.remove }}
-                </button>
+                </UButton>
               </div>
-              <div class="id">{{ groupCover(g).id }}</div>
-            </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 窗口与行为 -->
+        <section v-if="config" v-show="activeTab === 'window'">
+          <h2>{{ t.tabWindow }}</h2>
+          <div class="row">
+            <label>{{ t.petName }}</label>
+            <UInput
+              :model-value="config.petName"
+              :placeholder="t.petNamePlaceholder"
+              maxlength="20"
+              class="w-48"
+              @change="patch({ petName: ($event.target as HTMLInputElement).value })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.alwaysOnTop }}</label>
+            <USwitch
+              :model-value="config.alwaysOnTop"
+              @update:model-value="patch({ alwaysOnTop: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.clickThrough }}</label>
+            <USwitch
+              :model-value="config.clickThrough"
+              @update:model-value="patch({ clickThrough: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.hoverHide(config.hoverHideDelaySecs) }}</label>
+            <USwitch
+              :model-value="config.hoverHide"
+              @update:model-value="patch({ hoverHide: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.hoverDelay }}</label>
+            <USelect
+              :model-value="config.hoverHideDelaySecs"
+              :items="hoverDelayItems"
+              class="w-32"
+              @update:model-value="patch({ hoverHideDelaySecs: Number($event) })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.escapeKey }}</label>
+            <USelect
+              :model-value="config.holdModifier"
+              :items="escapeKeyItems"
+              class="w-48"
+              @update:model-value="patch({ holdModifier: String($event) })"
+            />
+          </div>
+        </section>
+
+        <!-- 声音与输入 -->
+        <section v-if="config" v-show="activeTab === 'sound'">
+          <h2>{{ t.tabSound }}</h2>
+          <div class="row">
+            <label>{{ t.sound }}</label>
+            <USwitch
+              :model-value="config.soundEnabled"
+              @update:model-value="patch({ soundEnabled: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.volume(volume / 100) }}</label>
+            <USlider
+              v-model="volume"
+              :min="0"
+              :max="100"
+              class="w-56"
+              @change="patch({ soundVolume: volume / 100 })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.gamepad }}</label>
+            <USwitch
+              :model-value="config.gamepadEnabled"
+              @update:model-value="patch({ gamepadEnabled: $event === true })"
+            />
+          </div>
+        </section>
+
+        <!-- 提醒 -->
+        <section v-if="config" v-show="activeTab === 'remind'">
+          <h3>{{ t.wechatSection }}</h3>
+          <div class="row">
+            <label>{{ t.wechatEnabled }}<br /><small class="hint">{{ t.wechatHint }}</small></label>
+            <USwitch
+              :model-value="config.wechatNotifyEnabled"
+              @update:model-value="patch({ wechatNotifyEnabled: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ wechatStatus }}</label>
             <div class="actions">
-              <button
-                v-if="groupActive(g)?.m.id !== selOf(g)"
-                class="primary"
-                @click="activate(selOf(g))"
-              >
-                {{ t.use }}
-              </button>
-              <button
-                v-if="g.variants.length === 1 && g.variants[0].m.kind === 'installed'"
-                class="danger"
-                @click="remove(g.variants[0].m.id)"
-              >
-                {{ t.remove }}
-              </button>
+              <UButton variant="outline" size="sm" @click="checkWechatAccess">{{ t.wechatCheck }}</UButton>
+              <UButton size="sm" @click="openWechatSettings">{{ t.wechatOpenSettings }}</UButton>
             </div>
-          </li>
-        </ul>
-      </section>
-
-      <!-- 窗口与行为 -->
-      <section v-if="config" v-show="activeTab === 'window'">
-        <h2>{{ t.tabWindow }}</h2>
-        <div class="row">
-          <label>{{ t.petName }}</label>
-          <input
-            type="text"
-            maxlength="20"
-            :placeholder="t.petNamePlaceholder"
-            :value="config.petName"
-            @change="patch({ petName: ($event.target as HTMLInputElement).value })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.alwaysOnTop }}</label>
-          <input
-            type="checkbox"
-            :checked="config.alwaysOnTop"
-            @change="patch({ alwaysOnTop: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.clickThrough }}</label>
-          <input
-            type="checkbox"
-            :checked="config.clickThrough"
-            @change="patch({ clickThrough: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.hoverHide(config.hoverHideDelaySecs) }}</label>
-          <input
-            type="checkbox"
-            :checked="config.hoverHide"
-            @change="patch({ hoverHide: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.hoverDelay }}</label>
-          <select
-            :value="config.hoverHideDelaySecs"
-            @change="patch({ hoverHideDelaySecs: Number(($event.target as HTMLSelectElement).value) })"
-          >
-            <option :value="3">{{ t.sec3 }}</option>
-            <option :value="10">{{ t.sec10 }}</option>
-            <option :value="30">{{ t.sec30 }}</option>
-            <option :value="60">{{ t.sec60 }}</option>
-          </select>
-        </div>
-        <div class="row">
-          <label>{{ t.escapeKey }}</label>
-          <select
-            :value="config.holdModifier"
-            @change="patch({ holdModifier: ($event.target as HTMLSelectElement).value })"
-          >
-            <option value="none">{{ t.escNone }}</option>
-            <option value="ShiftLeft">{{ t.escShiftL }}</option>
-            <option value="ShiftRight">{{ t.escShiftR }}</option>
-            <option value="ControlLeft">{{ t.escCtrlL }}</option>
-            <option value="ControlRight">{{ t.escCtrlR }}</option>
-            <option value="AltLeft">{{ t.escAltL }}</option>
-            <option value="MetaLeft">{{ t.escMetaL }}</option>
-          </select>
-        </div>
-      </section>
-
-      <!-- 声音与输入 -->
-      <section v-if="config" v-show="activeTab === 'sound'">
-        <h2>{{ t.tabSound }}</h2>
-        <div class="row">
-          <label>{{ t.sound }}</label>
-          <input
-            type="checkbox"
-            :checked="config.soundEnabled"
-            @change="patch({ soundEnabled: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.volume(config.soundVolume) }}</label>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            :value="config.soundVolume"
-            @change="patch({ soundVolume: Number(($event.target as HTMLInputElement).value) })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.gamepad }}</label>
-          <input
-            type="checkbox"
-            :checked="config.gamepadEnabled"
-            @change="patch({ gamepadEnabled: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-      </section>
-
-      <!-- 提醒 -->
-      <section v-if="config" v-show="activeTab === 'remind'">
-        <h3>{{ t.wechatSection }}</h3>
-        <div class="row">
-          <label>{{ t.wechatEnabled }}<br /><small class="hint">{{ t.wechatHint }}</small></label>
-          <input
-            type="checkbox"
-            :checked="config.wechatNotifyEnabled"
-            @change="patch({ wechatNotifyEnabled: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ wechatStatus }}</label>
-          <div class="actions">
-            <button @click="checkWechatAccess">{{ t.wechatCheck }}</button>
-            <button class="primary" @click="openWechatSettings">{{ t.wechatOpenSettings }}</button>
           </div>
-        </div>
 
-        <h3>{{ t.workSection }}</h3>
-        <div class="row">
-          <label>{{ t.workEnabled }}</label>
-          <input
-            type="checkbox"
-            :checked="config.workEnabled"
-            @change="patch({ workEnabled: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.workStart }}</label>
-          <input
-            type="time"
-            :value="config.workStart"
-            @change="patch({ workStart: ($event.target as HTMLInputElement).value })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.workEnd }}</label>
-          <input
-            type="time"
-            :value="config.workEnd"
-            @change="patch({ workEnd: ($event.target as HTMLInputElement).value })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.workDays }}</label>
-          <div class="actions">
-            <label v-for="d in 7" :key="d" class="day">
-              <input
-                type="checkbox"
-                :checked="config.workDays.includes(d)"
-                @change="toggleWorkDay(d, ($event.target as HTMLInputElement).checked)"
+          <h3>{{ t.workSection }}</h3>
+          <div class="row">
+            <label>{{ t.workEnabled }}</label>
+            <USwitch
+              :model-value="config.workEnabled"
+              @update:model-value="patch({ workEnabled: $event === true })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.workStart }}</label>
+            <UInput
+              type="time"
+              :model-value="config.workStart"
+              class="w-32"
+              @change="patch({ workStart: ($event.target as HTMLInputElement).value })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.workEnd }}</label>
+            <UInput
+              type="time"
+              :model-value="config.workEnd"
+              class="w-32"
+              @change="patch({ workEnd: ($event.target as HTMLInputElement).value })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.workDays }}</label>
+            <div class="actions">
+              <UCheckbox
+                v-for="d in 7"
+                :key="d"
+                :model-value="config.workDays.includes(d)"
+                :label="t.workDaysShort[d - 1]"
+                @update:model-value="toggleWorkDay(d, $event === true)"
               />
-              {{ t.workDaysShort[d - 1] }}
+            </div>
+          </div>
+          <div class="row">
+            <label>{{ t.workEarly }}<br /><small class="hint">{{ t.workEarlyHint }}</small></label>
+            <UInputNumber
+              :model-value="config.workRemindEarlyMin"
+              :min="0"
+              :max="120"
+              class="w-28"
+              @update:model-value="patch({ workRemindEarlyMin: Number($event ?? 0) })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.workNow }}</label>
+            <div class="actions">
+              <UButton v-if="!workEarlyOff" size="sm" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</UButton>
+              <UButton v-else variant="outline" size="sm" @click="doResumeWork">{{ t.workResumeBtn }}</UButton>
+            </div>
+          </div>
+
+          <h3>{{ t.aiSection }}</h3>
+          <div class="row">
+            <label>{{ t.aiUsageEnabled }}<br /><small class="hint">{{ t.aiUsageHint }}</small></label>
+            <USwitch
+              :model-value="config.aiUsageEnabled"
+              @update:model-value="patch({ aiUsageEnabled: $event === true })"
+            />
+          </div>
+        </section>
+
+        <!-- 番茄钟 -->
+        <section v-if="config" v-show="activeTab === 'pomo'">
+          <h2>{{ t.pomoSection }}</h2>
+          <div class="row">
+            <label>{{ t.workMin }}</label>
+            <UInputNumber
+              :model-value="config.pomodoroWorkMin"
+              :min="1"
+              :max="120"
+              class="w-28"
+              @update:model-value="patch({ pomodoroWorkMin: Number($event ?? 1) })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.breakMin }}</label>
+            <UInputNumber
+              :model-value="config.pomodoroBreakMin"
+              :min="1"
+              :max="60"
+              class="w-28"
+              @update:model-value="patch({ pomodoroBreakMin: Number($event ?? 1) })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.status }}{{ pomodoroStatusText }}</label>
+            <div class="actions">
+              <UButton v-if="pomodoroStatus.phase === 'idle'" size="sm" @click="pomodoroStart">
+                {{ t.start }}
+              </UButton>
+              <UButton v-else color="error" variant="soft" size="sm" @click="pomodoroStop">
+                {{ t.stop }}
+              </UButton>
+            </div>
+          </div>
+        </section>
+
+        <!-- 插件 -->
+        <section v-show="activeTab === 'plugins'">
+          <h2>{{ t.pluginsSection }}</h2>
+          <div class="row" v-for="p in plugins" :key="p.id">
+            <label>{{ pluginName(p.id) }}</label>
+            <USwitch
+              :model-value="p.enabled"
+              @update:model-value="togglePlugin(p.id, $event === true)"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.keysTyped(typingCount) }}</label>
+          </div>
+        </section>
+
+        <!-- 通用 -->
+        <section v-show="activeTab === 'general'">
+          <h2>{{ t.tabGeneral }}</h2>
+          <div class="row" v-if="config">
+            <label>{{ t.language }}</label>
+            <USelect
+              :model-value="config?.language ?? 'zh-CN'"
+              :items="langItems"
+              class="w-40"
+              @update:model-value="patch({ language: String($event) })"
+            />
+          </div>
+          <div class="row">
+            <label>{{ t.autoStart }}</label>
+            <USwitch
+              :model-value="autoStart"
+              @update:model-value="toggleAutoStart($event === true)"
+            />
+          </div>
+          <div class="row">
+            <label>
+              {{ t.version }} v{{ appVersion }}
+              <span v-if="updateStatus" class="message">{{ updateStatus }}</span>
             </label>
+            <UButton size="sm" :loading="checking" @click="checkUpdate">
+              {{ checking ? t.updateChecking : t.updateCheck }}
+            </UButton>
           </div>
-        </div>
-        <div class="row">
-          <label>{{ t.workEarly }}<br /><small class="hint">{{ t.workEarlyHint }}</small></label>
-          <input
-            type="number"
-            min="0"
-            max="120"
-            :value="config.workRemindEarlyMin"
-            @change="patch({ workRemindEarlyMin: Number(($event.target as HTMLInputElement).value) })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.workNow }}</label>
-          <div class="actions">
-            <button v-if="!workEarlyOff" class="primary" @click="doEarlyOff">{{ t.workEarlyOffBtn }}</button>
-            <button v-else @click="doResumeWork">{{ t.workResumeBtn }}</button>
-          </div>
-        </div>
-
-        <h3>{{ t.aiSection }}</h3>
-        <div class="row">
-          <label>{{ t.aiUsageEnabled }}<br /><small class="hint">{{ t.aiUsageHint }}</small></label>
-          <input
-            type="checkbox"
-            :checked="config.aiUsageEnabled"
-            @change="patch({ aiUsageEnabled: ($event.target as HTMLInputElement).checked })"
-          />
-        </div>
-      </section>
-
-      <!-- 番茄钟 -->
-      <section v-if="config" v-show="activeTab === 'pomo'">
-        <h2>{{ t.pomoSection }}</h2>
-        <div class="row">
-          <label>{{ t.workMin }}</label>
-          <input
-            type="number"
-            min="1"
-            max="120"
-            :value="config.pomodoroWorkMin"
-            @change="patch({ pomodoroWorkMin: Number(($event.target as HTMLInputElement).value) })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.breakMin }}</label>
-          <input
-            type="number"
-            min="1"
-            max="60"
-            :value="config.pomodoroBreakMin"
-            @change="patch({ pomodoroBreakMin: Number(($event.target as HTMLInputElement).value) })"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.status }}{{ pomodoroStatusText }}</label>
-          <div class="actions">
-            <button v-if="pomodoroStatus.phase === 'idle'" class="primary" @click="pomodoroStart">
-              {{ t.start }}
-            </button>
-            <button v-else class="danger" @click="pomodoroStop">{{ t.stop }}</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 插件 -->
-      <section v-show="activeTab === 'plugins'">
-        <h2>{{ t.pluginsSection }}</h2>
-        <div class="row" v-for="p in plugins" :key="p.id">
-          <label>{{ pluginName(p.id) }}</label>
-          <input
-            type="checkbox"
-            :checked="p.enabled"
-            @change="togglePlugin(p.id, ($event.target as HTMLInputElement).checked)"
-          />
-        </div>
-        <div class="row">
-          <label>{{ t.keysTyped(typingCount) }}</label>
-        </div>
-      </section>
-
-      <!-- 通用 -->
-      <section v-show="activeTab === 'general'">
-        <h2>{{ t.tabGeneral }}</h2>
-        <div class="row" v-if="config">
-          <label>{{ t.language }}</label>
-          <select
-            :value="config?.language ?? 'zh-CN'"
-            @change="patch({ language: ($event.target as HTMLSelectElement).value })"
-          >
-            <option value="zh-CN">简体中文</option>
-            <option value="en-US">English</option>
-          </select>
-        </div>
-        <div class="row">
-          <label>{{ t.autoStart }}</label>
-          <input
-            type="checkbox"
-            :checked="autoStart"
-            @change="toggleAutoStart(($event.target as HTMLInputElement).checked)"
-          />
-        </div>
-        <div class="row">
-          <label>
-            {{ t.version }} v{{ appVersion }}
-            <span v-if="updateStatus" class="message">{{ updateStatus }}</span>
-          </label>
-          <button :disabled="checking" @click="checkUpdate">
-            {{ checking ? t.updateChecking : t.updateCheck }}
-          </button>
-        </div>
-      </section>
-    </main>
-  </div>
+        </section>
+      </main>
+    </div>
+  </UApp>
 </template>
 
 <style scoped>
@@ -930,6 +951,7 @@ onMounted(() => {
   border-radius: 8px;
   font-size: 14px;
   color: #2b2c30;
+  cursor: pointer;
 }
 .tab:hover {
   background: #ececf0;
@@ -946,11 +968,6 @@ onMounted(() => {
   min-width: 0;
   max-width: 720px;
   padding: 24px 24px 48px;
-}
-h1 {
-  font-size: 22px;
-  margin: 0;
-  color: #1f2023;
 }
 h2 {
   font-size: 15px;
@@ -981,7 +998,7 @@ section {
 .message {
   color: #2b6cd9;
   font-size: 13px;
-  margin: 8px 0;
+  margin-left: 8px;
 }
 .model-list {
   list-style: none;
@@ -1043,68 +1060,14 @@ section {
   gap: 8px;
   margin-top: 6px;
 }
-.variant-select {
-  font-size: 12px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  border: 1px solid #d8d9de;
-  background: #fff;
-  color: #3a3b41;
-  cursor: pointer;
-}
-.variant-select:hover {
-  border-color: #4c8bf5;
-}
-button.danger.sm {
-  font-size: 12px;
-  padding: 3px 10px;
-}
-.badge {
-  font-size: 11px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #4c8bf5;
-  color: #fff;
-}
-.badge.dim {
-  background: #e3e4e9;
-  color: #6b6c73;
-}
 .actions {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-.day {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 13px;
-  cursor: pointer;
-}
 .hint {
   color: #9a9ba2;
   font-weight: 400;
-}
-button {
-  border: 1px solid #d9dade;
-  background: #f0f1f4;
-  color: #333;
-  padding: 6px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  cursor: pointer;
-}
-button:hover {
-  background: #e6e7ec;
-}
-button.primary {
-  background: #4c8bf5;
-  border-color: #4c8bf5;
-  color: #fff;
-}
-button.danger {
-  color: #d93025;
 }
 .row {
   display: flex;
@@ -1115,27 +1078,5 @@ button.danger {
   font-size: 14px;
   gap: 16px;
   color: #2b2c30;
-}
-input[type='range'] {
-  width: 220px;
-  accent-color: #4c8bf5;
-}
-input[type='checkbox'] {
-  accent-color: #4c8bf5;
-  width: 16px;
-  height: 16px;
-}
-input[type='number'] {
-  width: 80px;
-}
-select,
-input[type='text'],
-input[type='number'] {
-  background: #ffffff;
-  color: #2b2c30;
-  border: 1px solid #d9dade;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 13px;
 }
 </style>

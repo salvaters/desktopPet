@@ -1,0 +1,8 @@
+/* Nuxt UI + Tailwind 只作用于设置窗口入口（不污染 pet 主窗口的透明覆盖层） */
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/* 主题：主色对齐应用品牌蓝 */
+:root {
+  --ui-primary: #4c8bf5;
+}

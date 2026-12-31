@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import ui from '@nuxt/ui/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 // Tauri 期望固定的前端端口；MPA：pet 主窗口 + settings 设置窗口
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), ui()],
   clearScreen: false,
   server: {
     port: 1420,
@@ -21,7 +22,6 @@ export default defineConfig({
       '@tauri-apps/api/event',
       '@tauri-apps/api/window',
       '@tauri-apps/api/app',
-      '@tauri-apps/plugin-dialog',
       '@tauri-apps/plugin-autostart',
       '@tauri-apps/plugin-log',
       '@tauri-apps/plugin-updater',
