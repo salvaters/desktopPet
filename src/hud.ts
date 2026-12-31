@@ -22,13 +22,16 @@ workBadge.style.cssText = pillCss + ';color:#7ee787'
 // AI 用量徽章（设置里开启）：与工作徽章同款展示，点击手动刷新
 const aiBadge = document.createElement('div')
 aiBadge.style.cssText = pillCss + ';color:#7ee787;cursor:pointer;display:none'
+// AI 状态徽章（聊天请求进行中/结果反馈；聊天窗口关闭时也能看到 AI 动态）
+const aiStateBadge = document.createElement('div')
+aiStateBadge.style.cssText = pillCss + ';color:#a5d6ff;display:none'
 // 通知徽章（微信/插件）：圆角矩形 + 最多两行，超长自动省略，不会撑破小窗口
 const pluginBadge = document.createElement('div')
 pluginBadge.style.cssText =
   'background:rgba(20,20,24,0.72);color:#ffd166;padding:4px 10px;border-radius:10px;display:none;' +
   'max-width:100%;box-sizing:border-box;overflow:hidden;word-break:break-all;line-height:1.5;' +
   '-webkit-line-clamp:2;-webkit-box-orient:vertical'
-hudEl.append(workBadge, aiBadge, pluginBadge, pomoBadge)
+hudEl.append(workBadge, aiBadge, aiStateBadge, pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
 
 // ---------- 底部工具条（AI 聊天等） ----------
@@ -68,6 +71,28 @@ listen<{ phase: string; remaining?: number }>('pet:pomodoro', ({ payload }) => {
   }
   pomoBadge.textContent = `${payload.phase === 'work' ? '专注' : '休息'} ${fmtSecs(payload.remaining!)}`
   pomoBadge.style.display = 'block'
+})
+
+// ---------- AI 状态（chat_send 的阶段广播） ----------
+
+let aiStateTimer = 0
+listen<{ phase: string }>('pet:ai-state', ({ payload }) => {
+  window.clearTimeout(aiStateTimer)
+  if (payload.phase === 'thinking') {
+    aiStateBadge.textContent = '🤔 AI 思考中…'
+    aiStateBadge.style.color = '#a5d6ff'
+    aiStateBadge.style.display = 'block'
+  } else if (payload.phase === 'done') {
+    aiStateBadge.textContent = '💬 AI 已回复'
+    aiStateBadge.style.color = '#7ee787'
+    aiStateBadge.style.display = 'block'
+    aiStateTimer = window.setTimeout(() => (aiStateBadge.style.display = 'none'), 4000)
+  } else {
+    aiStateBadge.textContent = '⚠️ AI 出错了'
+    aiStateBadge.style.color = '#ff8a80'
+    aiStateBadge.style.display = 'block'
+    aiStateTimer = window.setTimeout(() => (aiStateBadge.style.display = 'none'), 6000)
+  }
 })
 
 // ---------- 插件 HUD 通知（文案 key → 前端 i18n） ----------

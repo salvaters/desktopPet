@@ -9,7 +9,9 @@
 //! - 模型：`ANTHROPIC_DEFAULT_HAIKU_MODEL` → `ANTHROPIC_MODEL`（默认 claude-haiku-5-5）
 
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::path::PathBuf;
+use tauri::{AppHandle, Emitter};
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct ChatMessage {
@@ -108,6 +110,20 @@ fn system_prompt(language: &str, pet_name: &str) -> String {
 /// 同时带 `x-api-key`（Anthropic 官方）与 `Authorization: Bearer`（常见代理网关）头，互不冲突。
 #[tauri::command]
 pub async fn chat_send(
+    app: AppHandle,
+    messages: Vec<ChatMessage>,
+    language: Option<String>,
+    pet_name: Option<String>,
+) -> Result<String, String> {
+    // AI 状态广播：宠物 HUD 显示「思考中/已回复/出错」，聊天窗口关闭时也能看到
+    let _ = app.emit("pet:ai-state", json!({ "phase": "thinking" }));
+    let result = chat_send_inner(messages, language, pet_name).await;
+    let phase = if result.is_ok() { "done" } else { "error" };
+    let _ = app.emit("pet:ai-state", json!({ "phase": phase }));
+    result
+}
+
+async fn chat_send_inner(
     messages: Vec<ChatMessage>,
     language: Option<String>,
     pet_name: Option<String>,
