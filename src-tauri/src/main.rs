@@ -79,15 +79,30 @@ pub fn open_chat(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
-    if let Ok(w) = WebviewWindowBuilder::new(app, "chat", WebviewUrl::App("chat.html".into()))
+    let mut builder = WebviewWindowBuilder::new(app, "chat", WebviewUrl::App("chat.html".into()))
         .title("AI 聊天")
         .inner_size(400.0, 560.0)
         .min_inner_size(320.0, 400.0)
-        .center()
         // NSFloatingWindowLevel(3)：浮于普通窗口之上不被遮挡，仍低于宠物(1000)
-        .always_on_top(true)
-        .build()
-    {
+        .always_on_top(true);
+    // 居中到宠物所在显示器（宠物多在副屏，弹到主屏用户会以为没反应）
+    let centered_on_pet_monitor = app
+        .get_webview_window("pet")
+        .and_then(|pet| pet.current_monitor().ok().flatten())
+        .map(|mon| {
+            let pos = mon.position();
+            let size = mon.size();
+            let sf = mon.scale_factor();
+            let x = pos.x as f64 / sf + (size.width as f64 / sf - 400.0) / 2.0;
+            let y = pos.y as f64 / sf + (size.height as f64 / sf - 560.0) / 2.0;
+            (x, y)
+        });
+    if let Some((x, y)) = centered_on_pet_monitor {
+        builder = builder.position(x, y);
+    } else {
+        builder = builder.center();
+    }
+    if let Ok(w) = builder.build() {
         let w2 = w.clone();
         w.on_window_event(move |event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
