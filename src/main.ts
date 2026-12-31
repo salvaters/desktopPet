@@ -1,12 +1,11 @@
 import './pixi' // 必须最先导入：先挂载 window.PIXI 再让 live2d 插件求值
 import * as PIXI from 'pixi.js'
-import { Live2DModel, MotionPriority } from 'pixi-live2d-display/cubism4'
+import { MotionPriority } from 'pixi-live2d-display/cubism4'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { StateMachine, HoverHide, type AppInfo } from './state'
-import { CHAT_ZONE_H } from './chat'
 import { MODEL_CALIB } from './modelCalibration'
 import { cfg, setCfg, type AppConfig } from './config'
 import { MODIFIER_CODES, handSide } from './keymap'
@@ -22,6 +21,9 @@ import {
   realignBackground,
 } from './model'
 import { initHud, updateWorkSchedule, refreshAiQuota } from './hud'
+import { clamp1, setNormalizedParam, HEAD_FOLLOW_GAIN, type CoreModel } from './live2dParams'
+import { windowGeo, syncWindowGeometry, refreshMonitor } from './windowGeo'
+import { createLayout } from './layout'
 
 void attachConsole() // webview console → 日志插件
 // 禁用 WebView 默认右键菜单（右键由原生菜单接管：切换模型 / 设置…）
@@ -45,8 +47,6 @@ app.ticker.maxFPS = 60
 const petRoot = new PIXI.Container()
 app.stage.addChild(petRoot)
 
-let winLogical = { x: 0, y: 0 }
-let scale = 1
 let cursorLocal: { x: number; y: number } | null = null
 let press: { x: number; y: number; t: number; part: string | null } | null = null
 let ignoreCursor = false // 当前原生层的穿透状态
@@ -55,6 +55,15 @@ let chatOpen = false // 对话面板打开期间窗口向上扩展 CHAT_ZONE_H �
 
 const PAW_HOLD_MS = 180 // 非参数驱动模型的 motion 节奏用；参数驱动由键图跟随按压
 const paw = { leftUntil: 0, rightUntil: 0 } // 参数驱动爪参数按下时长（与键图同步）
+
+// ---------- 布局适配（layout.ts：包围盒 + 窗口收紧） ----------
+
+const { layout, fit } = createLayout({
+  getModel,
+  realignOverlays,
+  realignBackground,
+  isChatOpen: () => chatOpen,
+})
 
 // ---------- M7：修饰键跟踪 + 悬停隐藏 ----------
 
@@ -93,20 +102,14 @@ const chat = initHud({
   },
 })
 
-// ---------- 窗口几何 ----------
-
-async function syncWindowGeometry(): Promise<void> {
-  const pos = await petWindow.outerPosition()
-  scale = await petWindow.scaleFactor()
-  winLogical = { x: pos.x / scale, y: pos.y / scale }
-}
+// ---------- 窗口几何（windowGeo.ts） ----------
 
 petWindow.onMoved(() => {
-  void syncWindowGeometry()
+  void syncWindowGeometry(petWindow)
   void refreshMonitor()
 })
 petWindow.onScaleChanged(() => {
-  void syncWindowGeometry()
+  void syncWindowGeometry(petWindow)
 })
 
 // ---------- 点击穿透 & 命中 ----------
@@ -132,25 +135,8 @@ function hitPart(x: number, y: number): string | null {
 // 全局鼠标状态（供 BongoCat 参数模型的鼠标手：ParamMouseX/Y + 左右键）
 const cursorGlobal = { x: 0, y: 0 }
 const mouseBtn = { left: false, right: false }
-let monitorRect = { x: 0, y: 0, w: 1920, h: 1080 }
 /** 平滑后的指针值 [-1,1]（BongoCat 约定：左/上 = +1，右/下 = -1） */
 const pointer = { x: 0, y: 0, inited: false }
-
-async function refreshMonitor(): Promise<void> {
-  try {
-    const mon = await currentMonitor()
-    if (!mon) return
-    const sf = mon.scaleFactor || 1
-    monitorRect = {
-      x: mon.position.x / sf,
-      y: mon.position.y / sf,
-      w: mon.size.width / sf,
-      h: mon.size.height / sf,
-    }
-  } catch {
-    // 保持默认值
-  }
-}
 
 function onKey(code: string, down: boolean): void {
   if (MODIFIER_CODES.has(code)) {
@@ -187,8 +173,8 @@ function onMouseMove(x: number, y: number): void {
   cursorGlobal.y = y
   const m = getModel()
   if (!m) return
-  const lx = x - winLogical.x
-  const ly = y - winLogical.y
+  const lx = x - windowGeo.winLogical.x
+  const ly = y - windowGeo.winLogical.y
   cursorLocal = { x: lx, y: ly }
 
   const inside = hitPart(lx, ly) !== null
@@ -294,37 +280,6 @@ setInterval(() => {
 let cursorInside = false // 由 onMouseMove 更新，ticker 里持续喂给 hover（鼠标静止时也要计时）
 let lastTickAt = Date.now()
 
-const HEAD_FOLLOW_GAIN = 3 // 头部跟随增益：放大偏转幅度，约 1/3 屏处走满量程
-function clamp1(v: number): number {
-  return Math.max(-1, Math.min(1, v))
-}
-
-/** pixi-live2d-display 的 Cubism4 核心模型参数接口（按需取用） */
-interface CoreModel {
-  getParameterIndex(id: string): number
-  getParameterCount(): number
-  getParameterMaximumValue(i: number): number
-  getParameterMinimumValue(i: number): number
-  getParameterDefaultValue(i: number): number
-  setParameterValueById(id: string, value: number): void
-}
-
-/**
- * BongoCat 的归一化参数写入：输入 [-1,1] 按参数自身范围映射到
- * [default+(min-default)*n, default+(max-default)*n]（不同模型参数范围差异很大，
- * 如 ParamMouseX 是 -30..30，直接写 -1..1 会几乎看不见效果）。
- * 未知参数直接忽略（pixi 会为未知 id 分配越界索引）。
- */
-function setNormalizedParam(core: CoreModel, id: string, value: number): void {
-  const idx = core.getParameterIndex(id)
-  if (idx < 0 || idx >= core.getParameterCount()) return
-  const def = core.getParameterDefaultValue(idx)
-  const max = core.getParameterMaximumValue(idx)
-  const min = core.getParameterMinimumValue(idx)
-  const n = clamp1(value)
-  const mapped = n >= 0 ? def + (max - def) * n : def + (def - min) * n
-  core.setParameterValueById(id, mapped)
-}
 app.ticker.add(() => {
   const m = getModel()
   if (!m) return
@@ -347,8 +302,9 @@ app.ticker.add(() => {
       setNormalizedParam(core, secondaryDown, !sleeping && now < paw.rightUntil ? 1 : 0)
 
       // 鼠标手跟随全局指针（BongoCat 归一化：左/上 = +1，右/下 = -1），带阻尼平滑
-      const nx = clamp1(1 - 2 * ((cursorGlobal.x - monitorRect.x) / monitorRect.w))
-      const ny = clamp1(1 - 2 * ((cursorGlobal.y - monitorRect.y) / monitorRect.h))
+      const rect = windowGeo.monitorRect
+      const nx = clamp1(1 - 2 * ((cursorGlobal.x - rect.x) / rect.w))
+      const ny = clamp1(1 - 2 * ((cursorGlobal.y - rect.y) / rect.h))
       if (!pointer.inited) {
         pointer.x = nx
         pointer.y = ny
@@ -379,121 +335,6 @@ app.ticker.add(() => {
   tickOverlayFade(now)
 })
 
-// ---------- 布局 ----------
-
-/** 模型默认渲染尺寸：相对基准窗口（320×460）高度的占比 */
-const FIT_RATIO = 0.45
-const DESIGN_W = 320
-const DESIGN_H = 460
-/** 顶部留给 HUD 徽章的空间 */
-const HUD_PAD = 52
-const WINDOW_PAD_X = 16
-const WINDOW_PAD_BOTTOM = 6
-
-/**
- * 内容包围盒（模型局部坐标 = 画布坐标）：只统计可见 drawable 的顶点。
- * 部分模型美术超出画布（moc 画布是裁切过的），按画布适配会把超出部分裁掉。
- */
-const contentBox = { minX: 0, minY: 0, maxX: 1, maxY: 1, valid: false }
-/** fit() 时算好的适配包围盒（画布帧 ∪ 可见内容，模型局部坐标），layout 复用 */
-const fitBox = { minX: 0, minY: 0, maxX: 1, maxY: 1 }
-
-function computeContentBox(m: Live2DModel): boolean {
-  contentBox.valid = false // 先重置，避免沿用上一个模型的包围盒
-  try {
-    const core = (m.internalModel as unknown as {
-      coreModel?: {
-        getDrawableCount?: () => number
-        getDrawableOpacity?: (i: number) => number
-      }
-      getDrawableVertices?: (i: number) => ArrayLike<number>
-    }).coreModel
-    const im = m.internalModel as unknown as {
-      getDrawableVertices?: (i: number) => ArrayLike<number>
-    }
-    const n = core?.getDrawableCount?.() ?? 0
-    if (!n || !im.getDrawableVertices) return false
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    for (let i = 0; i < n; i++) {
-      // 跳过不可见部件（透明度为 0 的备用部件常放在画布远处）
-      const op = core?.getDrawableOpacity?.(i)
-      if (op !== undefined && op <= 0.001) continue
-      const v = im.getDrawableVertices(i)
-      if (!v || !v.length) continue
-      for (let k = 0; k < v.length; k += 2) {
-        if (v[k] < minX) minX = v[k]
-        if (v[k] > maxX) maxX = v[k]
-        if (v[k + 1] < minY) minY = v[k + 1]
-        if (v[k + 1] > maxY) maxY = v[k + 1]
-      }
-    }
-    if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY) return false
-    contentBox.minX = minX
-    contentBox.minY = minY
-    contentBox.maxX = maxX
-    contentBox.maxY = maxY
-    contentBox.valid = true
-    return true
-  } catch {
-    return false
-  }
-}
-
-function contentBounds(m: Live2DModel): { minX: number; minY: number; maxX: number; maxY: number } {
-  const cw = m.width
-  const ch = m.height
-  if (!contentBox.valid) return { minX: 0, minY: 0, maxX: cw, maxY: ch }
-  // 画布帧 ∪ 可见内容：键帽/爪覆盖层贴图以画布帧对齐叠加，取并集保证两者都不被窗口裁切
-  return {
-    minX: Math.min(0, contentBox.minX),
-    minY: Math.min(0, contentBox.minY),
-    maxX: Math.max(cw, contentBox.maxX),
-    maxY: Math.max(ch, contentBox.maxY),
-  }
-}
-
-/** 把模型内容贴到窗口底边居中（窗口尺寸变化后调用） */
-function layout(): void {
-  const m = getModel()
-  if (!m) return
-  const b = fitBox
-  const s = m.scale.x
-  const boxW = b.maxX - b.minX
-  m.anchor.set(0, 0)
-  m.x = (window.innerWidth - boxW * s) / 2 - b.minX * s
-  m.y = window.innerHeight - WINDOW_PAD_BOTTOM - b.maxY * s
-  realignOverlays(m)
-  realignBackground(m)
-}
-
-function fit(): void {
-  const m = getModel()
-  if (!m) return
-  m.scale.set(1)
-  computeContentBox(m)
-  const b = contentBounds(m)
-  fitBox.minX = b.minX
-  fitBox.minY = b.minY
-  fitBox.maxX = b.maxX
-  fitBox.maxY = b.maxY
-  const bw = Math.max(1, b.maxX - b.minX)
-  const bh = Math.max(1, b.maxY - b.minY)
-  const s = Math.min(
-    (DESIGN_H * FIT_RATIO) / bh,
-    (DESIGN_W * 0.98) / bw,
-  )
-  m.scale.set(s)
-  layout()
-  // 窗口随模型缩放：收紧到刚好的尺寸（底边中点锚定，宠物视觉位置不动）。
-  // 聊天打开时额外向上扩展 CHAT_ZONE_H 给对话面板专用区域，并保证面板最小宽度。
-  const chatExtra = chatOpen ? CHAT_ZONE_H : 0
-  const w = Math.max(chatOpen ? 264 : 140, Math.ceil(bw * s + WINDOW_PAD_X))
-  const h = Math.max(140, Math.ceil(bh * s + HUD_PAD + WINDOW_PAD_BOTTOM + chatExtra))
-  if (Math.abs(window.innerWidth - w) > 1 || Math.abs(window.innerHeight - h) > 1) {
-    void invoke('fit_window', { width: w, height: h }).catch(() => {})
-  }
-}
-
 // ---------- 页面级错误可视化 ----------
 
 window.addEventListener('error', (e) => showFatal(`error: ${e.message}`))
@@ -502,7 +343,7 @@ window.addEventListener('unhandledrejection', (e) =>
 )
 
 async function boot(): Promise<void> {
-  await syncWindowGeometry()
+  await syncWindowGeometry(petWindow)
   await refreshMonitor()
   try {
     setCfg(await invoke<AppConfig>('get_config'))
