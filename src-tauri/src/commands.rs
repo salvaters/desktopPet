@@ -60,6 +60,41 @@ pub fn fit_window(window: tauri::WebviewWindow, width: f64, height: f64) {
     let old_pos = window.outer_position().ok();
     let old_size = window.outer_size().ok();
     let _ = window.set_resizable(true);
+
+    // macOS：set_size + set_position 是两步 AppKit 调用（左上角锚定），中间态可见，
+    // 聊天开合时表现为"跳一下"。改用 NSWindow setFrame:display: 一次性变位+变形。
+    #[cfg(target_os = "macos")]
+    if let (Some(pos), Some(size)) = (old_pos, old_size) {
+        use objc2::{class, msg_send};
+        use objc2_foundation::{NSPoint, NSRect, NSSize};
+        let old_x = pos.x as f64 / scale;
+        let old_y = pos.y as f64 / scale;
+        let old_w = size.width as f64 / scale;
+        let old_h = size.height as f64 / scale;
+        let nx = old_x - (width - old_w) / 2.0;
+        let ny = old_y - (height - old_h); // 底边固定
+        if let Ok(ptr) = window.ns_window() {
+            unsafe {
+                let nsw = ptr as *mut objc2::runtime::AnyObject;
+                // AppKit 全局坐标原点在主屏左下、y 向上；Tauri 是主屏左上、y 向下
+                let screens: *mut objc2::runtime::AnyObject = msg_send![class!(NSScreen), screens];
+                let primary: *mut objc2::runtime::AnyObject = msg_send![screens, firstObject];
+                let sframe: NSRect = msg_send![primary, frame];
+                let frame = NSRect {
+                    origin: NSPoint {
+                        x: nx,
+                        y: sframe.size.height - ny - height,
+                    },
+                    size: NSSize { width, height },
+                };
+                let () = msg_send![nsw, setFrame: frame, display: objc2::runtime::Bool::YES];
+            }
+            let _ = window.set_resizable(false);
+            return;
+        }
+    }
+
+    // 非 macOS / 兜底：两步（可能有轻微中间态）
     let _ = window.set_size(tauri::LogicalSize::new(width, height));
     if let (Some(pos), Some(size)) = (old_pos, old_size) {
         let new_w = width * scale;

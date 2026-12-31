@@ -88,16 +88,18 @@ export function createLayout(deps: LayoutDeps) {
     }
   }
 
-  /** 把模型内容贴到窗口底边居中（窗口尺寸变化后调用） */
-  function layout(): void {
+  /** 把模型内容贴到窗口底边居中；fit() 传目标尺寸预排版，其余调用用当前窗口尺寸 */
+  function layout(w?: number, h?: number): void {
     const m = deps.getModel()
     if (!m) return
     const b = fitBox
     const s = m.scale.x
     const boxW = b.maxX - b.minX
+    const vw = w ?? window.innerWidth
+    const vh = h ?? window.innerHeight
     m.anchor.set(0, 0)
-    m.x = (window.innerWidth - boxW * s) / 2 - b.minX * s
-    m.y = window.innerHeight - WINDOW_PAD_BOTTOM - b.maxY * s
+    m.x = (vw - boxW * s) / 2 - b.minX * s
+    m.y = vh - WINDOW_PAD_BOTTOM - b.maxY * s
     deps.realignOverlays(m)
     deps.realignBackground(m)
   }
@@ -125,7 +127,6 @@ export function createLayout(deps: LayoutDeps) {
     }
     const s = cachedS
     m.scale.set(s)
-    layout()
     // 窗口随模型缩放：收紧到刚好的尺寸（底边中点锚定，宠物视觉位置不动）。
     // 聊天打开时额外向上扩展 CHAT_ZONE_H 给对话面板专用区域，并保证面板最小宽度。
     const chatOpen = deps.isChatOpen()
@@ -136,6 +137,8 @@ export function createLayout(deps: LayoutDeps) {
     // 偶数宽度：fit_window 水平居中锚定要除以 2，奇数宽度会产生 0.5px 亚像素漂移
     if (w % 2 !== 0) w += 1
     const h = Math.max(140, Math.ceil(bh * s + HUD_PAD + WINDOW_PAD_BOTTOM + chatExtra))
+    // 先按目标尺寸预排版：setFrame 一步到位时模型已经在正确位置，没有中间跳变
+    layout(w, h)
     if (Math.abs(window.innerWidth - w) > 1 || Math.abs(window.innerHeight - h) > 1) {
       void invoke('fit_window', { width: w, height: h }).catch(() => {})
     }
