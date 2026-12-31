@@ -20,7 +20,6 @@ export const MODEL_CALIB: Record<string, ModelCalib> = {
   "builtin:hiyori": { mx: -1, my: 1 },
   "doro · 标准模式-2ebde08a": { mx: -1, my: -1, mouseHand: [0.37, 0.73], keyHand: [0.58, 0.69], keyParam: "left" },
   "mark_zh-Hans-2ba63b69": { mx: -1, my: 1 },
-  "test-cat": { mx: -1, my: 1, mouseHand: [0.37, 0.7], keyHand: [0.65, 0.74], keyParam: "left" },
   "wanko_ja-18d8a2f8": { mx: -1, my: 1 },
   "乃琳 · 标准模式-16249aad": { mx: -1, my: -1, mouseHand: [0.34, 0.55], keyHand: [0.72, 0.68], keyParam: "left", bubble: false, handFallback: "KeyA.png" },
   "乃琳 · 键盘模式-6de9e800": { mx: -1, my: 1, keyHand: [0.75, 0.69], keyParam: "left", bubble: false, handFallback: "Alt.png" },
