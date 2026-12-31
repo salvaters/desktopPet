@@ -240,6 +240,41 @@ const models = ref<ModelInfo[]>([])
 const config = ref<AppConfig | null>(null)
 const message = ref('')
 
+// ---------- 模型分组：同一角色的不同模式（标准/键盘/手柄…）聚合为一张卡片 ----------
+interface ModelVariant {
+  m: ModelInfo
+  mode: string // 名称中「 · 」之后的模式部分；无模式时为空串
+}
+interface ModelGroup {
+  base: string
+  variants: ModelVariant[]
+}
+const modelGroups = computed<ModelGroup[]>(() => {
+  // 名称形如「角色 · 模式-8位哈希」，分组时剥掉哈希后缀
+  const HASH_RE = /-[0-9a-f]{8}$/i
+  const groups: ModelGroup[] = []
+  const byBase = new Map<string, ModelVariant[]>()
+  for (const m of models.value) {
+    const i = m.name.lastIndexOf(' · ')
+    const base = (i > 0 ? m.name.slice(0, i) : m.name).replace(HASH_RE, '')
+    const mode = i > 0 ? m.name.slice(i + 3).replace(HASH_RE, '') : ''
+    let variants = byBase.get(base)
+    if (!variants) {
+      variants = []
+      byBase.set(base, variants)
+      groups.push({ base, variants })
+    }
+    variants.push({ m, mode })
+  }
+  return groups
+})
+function groupActive(g: ModelGroup): ModelVariant | undefined {
+  return g.variants.find((v) => v.m.active)
+}
+function groupCover(g: ModelGroup): ModelInfo {
+  return (groupActive(g) ?? g.variants[0]).m
+}
+
 // ---------- 标签页 ----------
 const TABS = [
   { id: 'models', key: 'tabModels' },
@@ -519,20 +554,49 @@ onMounted(() => {
         </div>
         <p class="hint">{{ t.importHint }}</p>
         <ul class="model-list">
-          <li v-for="m in models" :key="m.id" :class="{ active: m.active }">
-            <img v-if="coverSrc(m)" :src="coverSrc(m)!" class="cover" alt="" />
+          <li v-for="g in modelGroups" :key="g.base" :class="{ active: !!groupActive(g) }">
+            <img v-if="coverSrc(groupCover(g))" :src="coverSrc(groupCover(g))!" class="cover" alt="" />
             <div v-else class="cover placeholder">🐱</div>
             <div class="meta">
               <div class="name">
-                {{ m.kind === 'builtin' ? m.name + t.builtinSuffix : m.name }}
-                <span v-if="m.active" class="badge">{{ t.inUse }}</span>
-                <span v-if="m.parameterDriven" class="badge dim">{{ t.paramDriven }}</span>
+                {{ g.base }}
+                <span v-if="groupActive(g)" class="badge">{{ t.inUse }}</span>
+                <span v-if="g.variants.some((v) => v.m.parameterDriven)" class="badge dim">
+                  {{ t.paramDriven }}
+                </span>
               </div>
-              <div class="id">{{ m.id }}</div>
+              <div v-if="g.variants.length > 1" class="variants">
+                <span
+                  v-for="v in g.variants"
+                  :key="v.m.id"
+                  class="variant"
+                  :class="{ on: v.m.active }"
+                  role="button"
+                  tabindex="0"
+                  @click="activate(v.m.id)"
+                  @keydown.enter="activate(v.m.id)"
+                >
+                  {{ v.mode || v.m.name }}
+                  <i
+                    v-if="v.m.kind === 'installed'"
+                    class="x"
+                    :title="t.remove"
+                    @click.stop="remove(v.m.id)"
+                    >×</i
+                  >
+                </span>
+              </div>
+              <div class="id">{{ groupCover(g).id }}</div>
             </div>
             <div class="actions">
-              <button v-if="!m.active" class="primary" @click="activate(m.id)">{{ t.use }}</button>
-              <button v-if="m.kind === 'installed'" class="danger" @click="remove(m.id)">
+              <button v-if="!groupActive(g)" class="primary" @click="activate(g.variants[0].m.id)">
+                {{ t.use }}
+              </button>
+              <button
+                v-if="g.variants.length === 1 && g.variants[0].m.kind === 'installed'"
+                class="danger"
+                @click="remove(g.variants[0].m.id)"
+              >
                 {{ t.remove }}
               </button>
             </div>
@@ -962,6 +1026,43 @@ section {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.variant {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #d8d9de;
+  background: #fff;
+  color: #3a3b41;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.variant:hover {
+  border-color: #4c8bf5;
+  color: #4c8bf5;
+}
+.variant.on {
+  background: #4c8bf5;
+  border-color: #4c8bf5;
+  color: #fff;
+}
+.variant .x {
+  font-style: normal;
+  margin-left: 6px;
+  opacity: 0.55;
+}
+.variant .x:hover {
+  opacity: 1;
 }
 .badge {
   font-size: 11px;
