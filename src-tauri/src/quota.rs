@@ -21,21 +21,16 @@ pub struct QuotaInfo {
     pub month_reset_in_secs: i64,
 }
 
-/// base_url（任意层级）→ 额度端点：归一到区域站的 `{host}/coding/v1/usages`。
+/// base_url → 额度端点：仅允许 Kimi 官方区域站，避免把其他服务的凭证发给 Kimi。
 /// kimi.com（国内站）与 kimi.ai（海外站）账号体系不互通，必须跟随 key 所属区域。
-fn quota_endpoint(base_url: &str) -> String {
-    let host = base_url
-        .trim_start_matches("https://")
-        .trim_start_matches("http://")
-        .split('/')
-        .next()
-        .unwrap_or("api.kimi.com");
-    let host = if host.contains("kimi.ai") {
-        "api.kimi.ai"
-    } else {
-        "api.kimi.com"
-    };
-    format!("https://{host}/coding/v1/usages")
+fn quota_endpoint(base_url: &str) -> Result<String, String> {
+    const UNSUPPORTED: &str = "当前 AI 服务不支持用量查询（仅支持 Kimi For Coding）";
+    let parsed = reqwest::Url::parse(base_url).map_err(|_| UNSUPPORTED.to_string())?;
+    match parsed.host_str() {
+        Some("api.kimi.com") => Ok("https://api.kimi.com/coding/v1/usages".into()),
+        Some("api.kimi.ai") => Ok("https://api.kimi.ai/coding/v1/usages".into()),
+        _ => Err(UNSUPPORTED.into()),
+    }
 }
 
 /// "2026-12-22T08:12:27.375622Z" → Unix 秒（UTC）。解析失败返回 None。
@@ -124,7 +119,8 @@ fn parse_quota(body: &serde_json::Value, now: i64) -> Result<QuotaInfo, String> 
 #[tauri::command]
 pub async fn query_ai_quota() -> Result<QuotaInfo, String> {
     let config = crate::chat::resolve_config()?;
-    let url = quota_endpoint(&config.base_url);
+    // 非 Kimi 服务必须在创建 HTTP 客户端前拒绝，不能向其他域名转发其 API Key。
+    let url = quota_endpoint(&config.base_url)?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
@@ -199,12 +195,34 @@ mod tests {
     #[test]
     fn quota_endpoint_follows_region() {
         assert_eq!(
-            quota_endpoint("https://api.kimi.com/coding/"),
+            quota_endpoint("https://api.kimi.com/coding/").unwrap(),
             "https://api.kimi.com/coding/v1/usages"
         );
         assert_eq!(
-            quota_endpoint("https://api.kimi.ai/coding/v1"),
+            quota_endpoint("https://api.kimi.ai/coding/v1").unwrap(),
             "https://api.kimi.ai/coding/v1/usages"
         );
+        // Url 会规范化 host 大小写，不能用字符串 contains 代替精确匹配。
+        assert_eq!(
+            quota_endpoint("https://API.KIMI.COM/coding").unwrap(),
+            "https://api.kimi.com/coding/v1/usages"
+        );
+    }
+
+    #[test]
+    fn quota_endpoint_rejects_non_kimi_and_lookalike_hosts() {
+        for base_url in [
+            "https://api.anthropic.com",
+            "https://proxy.example.com/coding",
+            "https://proxy.example.com/api.kimi.com/coding",
+            "https://api.kimi.com.evil.example/coding",
+            "https://api.kimi.ai.evil.example/coding",
+            "https://api.kimi.com@evil.example/coding",
+            "not a url",
+        ] {
+            let err = quota_endpoint(base_url)
+                .expect_err(&format!("非 Kimi 地址必须被拒绝: {base_url}"));
+            assert!(err.contains("不支持用量查询"), "{base_url}: {err}");
+        }
     }
 }
