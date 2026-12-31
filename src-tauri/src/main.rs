@@ -66,6 +66,8 @@ fn open_settings(app: &AppHandle) {
         .center()
         .resizable(false) // 固定大小：禁止拖拽缩放与最大化
         .maximizable(false)
+        // NSFloatingWindowLevel(3)：浮于普通窗口之上不被遮挡，仍低于宠物(1000)
+        .always_on_top(true)
         .build();
 }
 
