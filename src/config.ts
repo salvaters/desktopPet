@@ -1,50 +1,11 @@
 /**
- * 全局配置：Rust 侧 AppConfig 的镜像 + 前端共享的 ModelInfo/QuotaInfo 类型。
- * `cfg` 用 live binding 导出，各模块 import 后始终读到最新值；
+ * 全局配置：`cfg` 用 live binding 导出，各模块 import 后始终读到最新值；
  * 只有 setCfg 能整体替换（pet:config-changed / boot 两条路径）。
+ * 类型定义统一放在 ./types，这里 re-export 保持既有 import 路径不变。
  */
+import type { AppConfig } from './types'
 
-export interface AppConfig {
-  schemaVersion: number
-  activeModel: string
-  alwaysOnTop: boolean
-  clickThrough: boolean
-  hoverHide: boolean
-  hoverHideDelaySecs: number
-  holdModifier: string
-  soundEnabled: boolean
-  soundVolume: number
-  pomodoroWorkMin: number
-  pomodoroBreakMin: number
-  language: string
-  gamepadEnabled: boolean
-  workEnabled: boolean
-  workStart: string
-  workEnd: string
-  workDays: number[]
-  workRemindEarlyMin: number
-  wechatNotifyEnabled: boolean
-  aiUsageEnabled: boolean
-  petName: string
-}
-
-export interface ModelInfo {
-  id: string
-  name: string
-  kind: 'builtin' | 'installed'
-  active: boolean
-  cover: string | null
-  modelPath: string
-  modelDir: string
-  parameterDriven: boolean
-}
-
-export interface QuotaInfo {
-  fiveHourUsedRatio: number
-  fiveHourResetInSecs: number
-  monthUsedRatio: number
-  monthResetInSecs: number
-}
+export type { AppConfig, ModelInfo, QuotaInfo } from './types'
 
 export const DEFAULT_CONFIG: AppConfig = {
   schemaVersion: 1,

@@ -1,294 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { convertFileSrc } from '@tauri-apps/api/core'
 import { listen, emit } from '@tauri-apps/api/event'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart'
-import { check } from '@tauri-apps/plugin-updater'
-import { getVersion } from '@tauri-apps/api/app'
+import { MESSAGES, type Lang } from './i18n'
+import { useModelGroups } from './useModelGroups'
+import { useUpdateCheck } from './useUpdateCheck'
+import ModelCard from './ModelCard.vue'
+import type { AppConfig, ModelInfo, PluginInfo, PomodoroStatus } from '../types'
 
 void attachConsole()
-
-// ---------- i18n ----------
-const MESSAGES = {
-  'zh-CN': {
-    title: '桌宠设置',
-    models: '模型',
-    switchFail: '切换失败：',
-    removeFail: '删除失败：',
-    inUse: '使用中',
-    paramDriven: '参数驱动',
-    builtinSuffix: '（内置示例）',
-    use: '启用',
-    remove: '删除',
-    importModel: '导入模型 zip',
-    importOk: (name: string) => `已导入：${name}，校准参数已随模型 id 自动生效`,
-    importFail: '导入失败：',
-    modelStore: '模型商店 ↗',
-    importHint: '在模型商店下载 zip 后直接导入，方向/手型/键帽等校准参数随模型 id 自动匹配',
-    windowSection: '窗口',
-    petName: '桌宠昵称',
-    petNamePlaceholder: '例如：小喵',
-    alwaysOnTop: '窗口置顶',
-    clickThrough: '鼠标穿透（宠物以外区域）',
-    hoverHide: (s: number) => `悬停隐藏（鼠标停在宠物上 ${s}s 后淡出）`,
-    hoverDelay: '悬停隐藏延迟',
-    sec3: '3 秒',
-    sec10: '10 秒',
-    sec30: '30 秒',
-    sec60: '60 秒',
-    escapeKey: '交互逃逸键（按住可拖动/点击宠物）',
-    escNone: '无',
-    escShiftL: '左 Shift',
-    escShiftR: '右 Shift',
-    escCtrlL: '左 Ctrl',
-    escCtrlR: '右 Ctrl',
-    escAltL: '左 Option/Alt',
-    escMetaL: '左 Command/Win',
-    sound: '按键音效',
-    volume: (v: number) => `音量（${Math.round(v * 100)}%）`,
-    autoStart: '开机自启',
-    autoStartFail: '开机自启设置失败：',
-    wechatSection: '微信消息提醒',
-    wechatEnabled: '监听微信系统通知',
-    wechatHint: '读取系统通知中心里的微信消息并在宠物窗口弹出提示（macOS 需授予「完全磁盘访问权限」）',
-    wechatCheck: '检查权限',
-    wechatOpenSettings: '打开系统权限设置',
-    wechatGranted: '权限正常 ✓ 可以监听微信通知',
-    wechatDenied: '尚未授权：macOS 请在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中勾选本应用/终端',
-    aiSection: 'AI 用量',
-    aiUsageEnabled: '显示 AI 用量徽章',
-    aiUsageHint: '在宠物窗口显示 5 小时限额窗口的余量与重置倒计时（Kimi For Coding，悬停徽章可见月度总量，点击手动刷新）',
-    workSection: '上下班作息',
-    workEnabled: '启用上下班提醒',
-    workStart: '上班时间',
-    workEnd: '下班时间',
-    workDays: '工作日',
-    workEarly: '提前提醒（分钟）',
-    workEarlyHint: '上下班前提前 N 分钟提醒（0 = 不提醒）',
-    workDaysShort: ['一', '二', '三', '四', '五', '六', '日'],
-    workNow: '今日操作',
-    workEarlyOffBtn: '提前下班（今天）',
-    workResumeBtn: '恢复今日作息',
-    workEarlyOffDone: '已提前下班（今日生效）',
-    workResumed: '已恢复今日作息',
-    pomoSection: '番茄钟',
-    workMin: '专注时长（分钟）',
-    breakMin: '休息时长（分钟）',
-    status: '状态：',
-    idle: '未开始',
-    working: '专注中',
-    breaking: '休息中',
-    minSec: (m: number, s: number) => `${m}分${s}秒`,
-    start: '开始',
-    stop: '停止',
-    gamepad: '手柄输入（方向键/按钮控制爪子）',
-    pluginsSection: '插件',
-    keysTyped: (n: number) => `本会话已敲 ${n} 键`,
-    language: '语言 / Language',
-    updateCheck: '检查更新',
-    updateChecking: '检查中…',
-    updateNone: '已是最新版本',
-    updateFound: (v: string) => `发现新版本 v${v}`,
-    updateConfirm: (v: string) => `下载并安装 v${v}？（完成后自动重启）`,
-    updateDownloading: '下载安装中…',
-    updateFail: '更新失败：',
-    updateDev: '开发模式不支持检查更新',
-    version: '版本',
-    tabModels: '🐱 模型',
-    tabWindow: '🪟 窗口与行为',
-    tabSound: '🔊 声音与输入',
-    tabRemind: '🔔 提醒',
-    tabPomo: '🍅 番茄钟',
-    tabPlugins: '🧩 插件',
-    tabGeneral: '⚙️ 通用',
-  },
-  'en-US': {
-    title: 'Desktop Pet Settings',
-    models: 'Models',
-    switchFail: 'Switch failed: ',
-    removeFail: 'Remove failed: ',
-    inUse: 'Active',
-    paramDriven: 'param-driven',
-    builtinSuffix: ' (built-in sample)',
-    use: 'Use',
-    remove: 'Remove',
-    importModel: 'Import model zip',
-    importOk: (name: string) => `Imported: ${name} — calibration applied automatically by model id`,
-    importFail: 'Import failed: ',
-    modelStore: 'Model store ↗',
-    importHint: 'Download a zip from the model store and import it here; direction/paw/keycap calibration binds to the model id automatically',
-    windowSection: 'Window',
-    petName: 'Pet nickname',
-    petNamePlaceholder: 'e.g. Kitty',
-    alwaysOnTop: 'Always on top',
-    clickThrough: 'Click-through (outside the pet)',
-    hoverHide: (s: number) => `Hide on hover (fade after ${s}s)`,
-    hoverDelay: 'Hide delay',
-    sec3: '3 s',
-    sec10: '10 s',
-    sec30: '30 s',
-    sec60: '60 s',
-    escapeKey: 'Escape key (hold to drag/click the pet)',
-    escNone: 'None',
-    escShiftL: 'Left Shift',
-    escShiftR: 'Right Shift',
-    escCtrlL: 'Left Ctrl',
-    escCtrlR: 'Right Ctrl',
-    escAltL: 'Left Option/Alt',
-    escMetaL: 'Left Command/Win',
-    sound: 'Key sounds',
-    volume: (v: number) => `Volume (${Math.round(v * 100)}%)`,
-    autoStart: 'Launch at login',
-    autoStartFail: 'Failed to set auto-start: ',
-    wechatSection: 'WeChat notifications',
-    wechatEnabled: 'Watch WeChat system notifications',
-    wechatHint: 'Reads WeChat messages from the system notification center and shows them near the pet (macOS needs Full Disk Access)',
-    wechatCheck: 'Check permission',
-    wechatOpenSettings: 'Open system privacy settings',
-    wechatGranted: 'Permission OK ✓ ready to watch WeChat',
-    wechatDenied: 'Not granted: on macOS enable Full Disk Access for this app/terminal in System Settings → Privacy & Security',
-    aiSection: 'AI usage',
-    aiUsageEnabled: 'Show AI usage badge',
-    aiUsageHint: 'Shows the 5-hour quota window remaining and reset countdown near the pet (Kimi For Coding; hover for month total, click to refresh)',
-    workSection: 'Work schedule',
-    workEnabled: 'Enable work schedule',
-    workStart: 'Work start',
-    workEnd: 'Work end',
-    workDays: 'Work days',
-    workEarly: 'Early reminder (min)',
-    workEarlyHint: 'Remind N minutes before start/end (0 = off)',
-    workDaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    workNow: 'Today',
-    workEarlyOffBtn: 'Leave work early (today)',
-    workResumeBtn: 'Resume today schedule',
-    workEarlyOffDone: 'Left work early (today)',
-    workResumed: 'Today schedule resumed',
-    pomoSection: 'Pomodoro',
-    workMin: 'Focus length (min)',
-    breakMin: 'Break length (min)',
-    status: 'Status: ',
-    idle: 'idle',
-    working: 'Focusing',
-    breaking: 'On break',
-    minSec: (m: number, s: number) => `${m}m${s}s`,
-    start: 'Start',
-    stop: 'Stop',
-    gamepad: 'Gamepad input (d-pad/buttons control paws)',
-    pluginsSection: 'Plugins',
-    keysTyped: (n: number) => `${n} keys this session`,
-    language: '语言 / Language',
-    updateCheck: 'Check for updates',
-    updateChecking: 'Checking…',
-    updateNone: 'Up to date',
-    updateFound: (v: string) => `New version v${v} available`,
-    updateConfirm: (v: string) => `Download and install v${v}? (relaunches when done)`,
-    updateDownloading: 'Downloading & installing…',
-    updateFail: 'Update failed: ',
-    updateDev: 'Update check unavailable in dev mode',
-    version: 'Version',
-    tabModels: '🐱 Models',
-    tabWindow: '🪟 Window',
-    tabSound: '🔊 Sound & Input',
-    tabRemind: '🔔 Reminders',
-    tabPomo: '🍅 Pomodoro',
-    tabPlugins: '🧩 Plugins',
-    tabGeneral: '⚙️ General',
-  },
-} as const
-
-type Lang = keyof typeof MESSAGES
-const t = computed(() => MESSAGES[(config.value?.language as Lang) ?? 'zh-CN'])
-
-interface ModelInfo {
-  id: string
-  name: string
-  kind: 'builtin' | 'installed'
-  active: boolean
-  cover: string | null
-  modelPath: string
-  modelDir: string
-  parameterDriven: boolean
-}
-
-interface AppConfig {
-  schemaVersion: number
-  activeModel: string
-  alwaysOnTop: boolean
-  clickThrough: boolean
-  hoverHide: boolean
-  hoverHideDelaySecs: number
-  holdModifier: string
-  soundEnabled: boolean
-  soundVolume: number
-  pomodoroWorkMin: number
-  pomodoroBreakMin: number
-  language: string
-  gamepadEnabled: boolean
-  workEnabled: boolean
-  workStart: string
-  workEnd: string
-  workDays: number[]
-  workRemindEarlyMin: number
-  wechatNotifyEnabled: boolean
-  aiUsageEnabled: boolean
-  petName: string
-}
 
 const models = ref<ModelInfo[]>([])
 const config = ref<AppConfig | null>(null)
 const message = ref('')
 
-// ---------- 模型分组：同一角色的不同模式（标准/键盘/手柄…）聚合为一张卡片 ----------
-interface ModelVariant {
-  m: ModelInfo
-  mode: string // 名称中「 · 」之后的模式部分；无模式时为空串
-}
-interface ModelGroup {
-  base: string
-  variants: ModelVariant[]
-}
-const modelGroups = computed<ModelGroup[]>(() => {
-  // 名称形如「角色 · 模式-8位哈希」，分组时剥掉哈希后缀
-  const HASH_RE = /-[0-9a-f]{8}$/i
-  const groups: ModelGroup[] = []
-  const byBase = new Map<string, ModelVariant[]>()
-  for (const m of models.value) {
-    const i = m.name.lastIndexOf(' · ')
-    const base = (i > 0 ? m.name.slice(0, i) : m.name).replace(HASH_RE, '')
-    const mode = i > 0 ? m.name.slice(i + 3).replace(HASH_RE, '') : ''
-    let variants = byBase.get(base)
-    if (!variants) {
-      variants = []
-      byBase.set(base, variants)
-      groups.push({ base, variants })
-    }
-    variants.push({ m, mode })
-  }
-  return groups
-})
-function groupActive(g: ModelGroup): ModelVariant | undefined {
-  return g.variants.find((v) => v.m.active)
-}
-function groupCover(g: ModelGroup): ModelInfo {
-  return (groupActive(g) ?? g.variants[0]).m
-}
-// 多模式卡片里下拉框的选中项（仅选择，不直接激活；启用/删除对选中项生效）
-const selectedVariant = ref<Record<string, string>>({})
-function selOf(g: ModelGroup): string {
-  const sid = selectedVariant.value[g.base]
-  return g.variants.some((v) => v.m.id === sid) ? sid : groupCover(g).id
-}
-function variantOf(g: ModelGroup, id: string): ModelVariant | undefined {
-  return g.variants.find((v) => v.m.id === id)
-}
-function variantItems(g: ModelGroup): { label: string; value: string }[] {
-  return g.variants.map((v) => ({
-    label: `${v.mode || v.m.name}${v.m.active ? `（${t.value.inUse}）` : ''}`,
-    value: v.m.id,
-  }))
-}
+// ---------- i18n ----------
+const t = computed(() => MESSAGES[(config.value?.language as Lang) ?? 'zh-CN'])
+
+// ---------- 模型分组（composable）----------
+const { modelGroups, selectedVariant, groupActive, selOf } = useModelGroups(
+  models,
+  () => t.value.inUse,
+)
 
 // ---------- 标签页 ----------
 const TABS = [
@@ -369,10 +104,6 @@ async function toggleAutoStart(on: boolean) {
 }
 
 // ---------- 插件 ----------
-interface PluginInfo {
-  id: string
-  enabled: boolean
-}
 const plugins = ref<PluginInfo[]>([])
 const typingCount = ref(0)
 
@@ -395,10 +126,6 @@ async function togglePlugin(id: string, enabled: boolean) {
 }
 
 // ---------- 番茄钟 ----------
-interface PomodoroStatus {
-  phase: 'work' | 'break' | 'idle'
-  remaining?: number
-}
 const pomodoroStatus = ref<PomodoroStatus>({ phase: 'idle' })
 
 const pomodoroStatusText = computed(() => {
@@ -444,6 +171,13 @@ async function doEarlyOff() {
   message.value = t.value.workEarlyOffDone
 }
 
+async function doResumeWork() {
+  localStorage.removeItem('workEarlyOffDate')
+  workEarlyOff.value = false
+  await emit('pet:work-action', { action: 'resume' })
+  message.value = t.value.workResumed
+}
+
 // ---------- 微信消息提醒 ----------
 const wechatStatus = ref('')
 
@@ -460,48 +194,8 @@ async function openWechatSettings() {
   await invoke('open_notification_settings')
 }
 
-async function doResumeWork() {
-  localStorage.removeItem('workEarlyOffDate')
-  workEarlyOff.value = false
-  await emit('pet:work-action', { action: 'resume' })
-  message.value = t.value.workResumed
-}
-
-// ---------- 检查更新 ----------
-const appVersion = ref('')
-const updateStatus = ref('')
-const checking = ref(false)
-
-async function checkUpdate() {
-  if (import.meta.env.DEV) {
-    updateStatus.value = t.value.updateDev
-    return
-  }
-  checking.value = true
-  updateStatus.value = ''
-  try {
-    const upd = await check()
-    if (!upd) {
-      updateStatus.value = t.value.updateNone
-    } else {
-      updateStatus.value = t.value.updateFound(upd.version)
-      if (window.confirm(t.value.updateConfirm(upd.version))) {
-        updateStatus.value = t.value.updateDownloading
-        await upd.downloadAndInstall()
-        await invoke('restart_app')
-      }
-    }
-  } catch (e) {
-    updateStatus.value = `${t.value.updateFail}${e}`
-  } finally {
-    checking.value = false
-  }
-}
-
-function coverSrc(m: ModelInfo): string | null {
-  if (!m.cover) return null
-  return convertFileSrc(m.cover)
-}
+// ---------- 检查更新（composable）----------
+const { appVersion, updateStatus, checking, checkUpdate } = useUpdateCheck(t)
 
 // ---------- 下拉/滑块选项 ----------
 const langItems = [
@@ -536,9 +230,6 @@ watch(
 
 onMounted(() => {
   void refresh()
-  void getVersion()
-    .then((v) => (appVersion.value = v))
-    .catch(() => {})
   void isEnabled()
     .then((v) => (autoStart.value = v))
     .catch(() => {})
@@ -599,56 +290,17 @@ onMounted(() => {
           </div>
           <p class="hint">{{ t.importHint }}</p>
           <ul class="model-list">
-            <li v-for="g in modelGroups" :key="g.base" :class="{ active: !!groupActive(g) }">
-              <img v-if="coverSrc(groupCover(g))" :src="coverSrc(groupCover(g))!" class="cover" alt="" />
-              <div v-else class="cover placeholder">🐱</div>
-              <div class="meta">
-                <div class="name">
-                  {{ g.base }}
-                  <UBadge v-if="groupActive(g)" color="primary" size="sm">{{ t.inUse }}</UBadge>
-                  <UBadge v-if="g.variants.some((v) => v.m.parameterDriven)" color="neutral" variant="subtle" size="sm">
-                    {{ t.paramDriven }}
-                  </UBadge>
-                </div>
-                <div v-if="g.variants.length > 1" class="variants">
-                  <USelect
-                    :model-value="selOf(g)"
-                    :items="variantItems(g)"
-                    size="sm"
-                    class="w-44"
-                    @update:model-value="selectedVariant[g.base] = String($event)"
-                  />
-                  <UButton
-                    v-if="variantOf(g, selOf(g))?.m.kind === 'installed'"
-                    color="error"
-                    variant="soft"
-                    size="xs"
-                    @click="remove(selOf(g))"
-                  >
-                    {{ t.remove }}
-                  </UButton>
-                </div>
-                <div class="id">{{ groupCover(g).id }}</div>
-              </div>
-              <div class="actions">
-                <UButton
-                  v-if="groupActive(g)?.m.id !== selOf(g)"
-                  size="sm"
-                  @click="activate(selOf(g))"
-                >
-                  {{ t.use }}
-                </UButton>
-                <UButton
-                  v-if="g.variants.length === 1 && g.variants[0].m.kind === 'installed'"
-                  color="error"
-                  variant="soft"
-                  size="sm"
-                  @click="remove(g.variants[0].m.id)"
-                >
-                  {{ t.remove }}
-                </UButton>
-              </div>
-            </li>
+            <ModelCard
+              v-for="g in modelGroups"
+              :key="g.base"
+              :g="g"
+              :active-id="groupActive(g)?.m.id"
+              :selected-id="selOf(g)"
+              :t="t"
+              @select="selectedVariant[g.base] = $event"
+              @activate="activate"
+              @remove="remove"
+            />
           </ul>
         </section>
 
@@ -1007,58 +659,6 @@ section {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.model-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: #f7f8fa;
-  border: 1px solid #e8e9ed;
-  border-radius: 10px;
-}
-.model-list li.active {
-  border-color: #4c8bf5;
-  background: #f0f5ff;
-}
-.cover {
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border-radius: 8px;
-  background: #ececf0;
-  flex: none;
-}
-.cover.placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-}
-.meta {
-  flex: 1;
-  min-width: 0;
-}
-.name {
-  font-size: 14px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: #1f2023;
-}
-.id {
-  font-size: 12px;
-  color: #9a9ba2;
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.variants {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
 }
 .actions {
   display: flex;
