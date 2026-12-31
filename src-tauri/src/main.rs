@@ -71,6 +71,33 @@ fn open_settings(app: &AppHandle) {
         .build();
 }
 
+/// 打开 AI 聊天窗口：屏幕居中、独立于宠物窗口（宠物窗口不参与聊天布局）。
+/// 关闭按钮只隐藏不销毁，对话历史保留在页面内。
+pub fn open_chat(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("chat") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    if let Ok(w) = WebviewWindowBuilder::new(app, "chat", WebviewUrl::App("chat.html".into()))
+        .title("AI 聊天")
+        .inner_size(400.0, 560.0)
+        .min_inner_size(320.0, 400.0)
+        .center()
+        // NSFloatingWindowLevel(3)：浮于普通窗口之上不被遮挡，仍低于宠物(1000)
+        .always_on_top(true)
+        .build()
+    {
+        let w2 = w.clone();
+        w.on_window_event(move |event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = w2.hide();
+            }
+        });
+    }
+}
+
 /// 批量导入模型（CLI 用）：解析 `--import-models` 后的 zip 文件或目录，逐个导入后返回 true。
 fn batch_import_from_args(app: &AppHandle) -> bool {
     let args: Vec<String> = std::env::args().collect();
@@ -324,6 +351,7 @@ fn main() {
             notify_watch::open_notification_settings,
             chat::chat_send,
             quota::query_ai_quota,
+            commands::open_chat_window,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

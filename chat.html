@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI 聊天</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #17171c; color: #fff; font: 12.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="boot-error" style="position:fixed;left:8px;top:8px;right:8px;z-index:99999;color:#b3261e;background:#fff0f0;border:1px solid #f2c4c4;font:12px monospace;padding:8px;border-radius:6px;white-space:pre-wrap;display:none"></div>
+    <script>
+      const bootErr = document.getElementById('boot-error')
+      window.addEventListener('unhandledrejection', (e) => {
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[rejection] ' + String(e.reason)
+      })
+      window.addEventListener('error', (e) => {
+        bootErr.style.display = 'block'
+        bootErr.textContent += '\n[error] ' + String(e.message)
+      })
+    </script>
+    <script type="module" src="/src/chatWindow.ts"></script>
+  </body>
+</html>

@@ -1,10 +1,9 @@
 /**
  * 布局适配：把模型按内容包围盒适配到窗口（底边居中），
- * 窗口尺寸随模型缩放收紧；聊天打开时向上扩展 CHAT_ZONE_H 给对话面板。
+ * 窗口尺寸随模型缩放收紧。AI 聊天是独立窗口，不参与本窗口布局。
  */
 import { invoke } from '@tauri-apps/api/core'
 import type { Live2DModel } from 'pixi-live2d-display/cubism4'
-import { CHAT_ZONE_H } from './chat'
 
 /** 模型默认渲染尺寸：相对基准窗口（320×460）高度的占比 */
 const FIT_RATIO = 0.45
@@ -19,7 +18,6 @@ export interface LayoutDeps {
   getModel: () => Live2DModel | null
   realignOverlays: (m: Live2DModel) => void
   realignBackground: (m: Live2DModel) => void
-  isChatOpen: () => boolean
 }
 
 export function createLayout(deps: LayoutDeps) {
@@ -128,15 +126,12 @@ export function createLayout(deps: LayoutDeps) {
     const s = cachedS
     m.scale.set(s)
     // 窗口随模型缩放：收紧到刚好的尺寸（底边中点锚定，宠物视觉位置不动）。
-    // 聊天打开时额外向上扩展 CHAT_ZONE_H 给对话面板专用区域，并保证面板最小宽度。
-    const chatOpen = deps.isChatOpen()
-    const chatExtra = chatOpen ? CHAT_ZONE_H : 0
     const bw = Math.max(1, fitBox.maxX - fitBox.minX)
     const bh = Math.max(1, fitBox.maxY - fitBox.minY)
-    let w = Math.max(chatOpen ? 264 : 140, Math.ceil(bw * s + WINDOW_PAD_X))
+    let w = Math.max(140, Math.ceil(bw * s + WINDOW_PAD_X))
     // 偶数宽度：fit_window 水平居中锚定要除以 2，奇数宽度会产生 0.5px 亚像素漂移
     if (w % 2 !== 0) w += 1
-    const h = Math.max(140, Math.ceil(bh * s + HUD_PAD + WINDOW_PAD_BOTTOM + chatExtra))
+    const h = Math.max(140, Math.ceil(bh * s + HUD_PAD + WINDOW_PAD_BOTTOM))
     // 先按目标尺寸预排版：setFrame 一步到位时模型已经在正确位置，没有中间跳变
     layout(w, h)
     if (Math.abs(window.innerWidth - w) > 1 || Math.abs(window.innerHeight - h) > 1) {

@@ -13,6 +13,12 @@ pub fn set_ignore_cursor_events(window: tauri::WebviewWindow, ignore: bool) {
     let _ = window.set_ignore_cursor_events(ignore);
 }
 
+/// 打开 AI 聊天窗口（独立窗口，屏幕居中；宠物工具条按钮调用）
+#[tauri::command]
+pub fn open_chat_window(app: AppHandle) {
+    crate::open_chat(&app);
+}
+
 /// 开始原生拖拽（宠物身上按下左键时由前端触发）
 #[tauri::command]
 pub fn start_window_drag(window: tauri::WebviewWindow) {

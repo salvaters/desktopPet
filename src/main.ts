@@ -50,8 +50,6 @@ app.stage.addChild(petRoot)
 let cursorLocal: { x: number; y: number } | null = null
 let press: { x: number; y: number; t: number; part: string | null } | null = null
 let ignoreCursor = false // 当前原生层的穿透状态
-let chatWantsInteractive = false // 对话面板打开期间窗口强制可交互（面板在模型包围盒外）
-let chatOpen = false // 对话面板打开期间窗口向上扩展 CHAT_ZONE_H 像素
 
 const PAW_HOLD_MS = 180 // 非参数驱动模型的 motion 节奏用；参数驱动由键图跟随按压
 const paw = { leftUntil: 0, rightUntil: 0 } // 参数驱动爪参数按下时长（与键图同步）
@@ -62,7 +60,6 @@ const { layout, fit } = createLayout({
   getModel,
   realignOverlays,
   realignBackground,
-  isChatOpen: () => chatOpen,
 })
 
 // ---------- M7：修饰键跟踪 + 悬停隐藏 ----------
@@ -87,20 +84,7 @@ const hover = new HoverHide(
 
 initOverlays({ getModel, getModelId, getDirUrl })
 initModel({ getRoot: () => petRoot, fit })
-const chat = initHud({
-  setInteractive: (v) => {
-    chatWantsInteractive = v
-    if (v) {
-      setIgnore(false)
-      return
-    }
-    onMouseMove(cursorGlobal.x, cursorGlobal.y)
-  },
-  onOpenChange: (open) => {
-    chatOpen = open
-    fit() // 扩展/收回窗口空间
-  },
-})
+const chat = initHud()
 
 // ---------- 窗口几何（windowGeo.ts） ----------
 
@@ -180,9 +164,9 @@ function onMouseMove(x: number, y: number): void {
   const inside = hitPart(lx, ly) !== null
   cursorInside = inside
   hover.feed(inside, Date.now())
-  // 穿透总开关关闭 → 永远可交互；开启 → 悬停宠物身上 / 对话 UI 上（或按住逃逸键）才接收鼠标
+  // 穿透总开关关闭 → 永远可交互；开启 → 悬停宠物身上 / 工具条上（或按住逃逸键）才接收鼠标
   const interactive =
-    chatWantsInteractive || chat.isHovering(lx, ly) || !cfg.clickThrough || ((inside || modifierActive()) && !hover.hidden)
+    chat.isHovering(lx, ly) || !cfg.clickThrough || ((inside || modifierActive()) && !hover.hidden)
   setIgnore(!interactive)
 
   // motion 驱动模型（Hiyori 等）用库内建的 focus 跟随附近光标；

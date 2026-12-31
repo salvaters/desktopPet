@@ -1,9 +1,10 @@
 {
   "identifier": "default",
-  "description": "宠物/设置窗口能力：默认核心权限 + 拖拽窗口 + 切换鼠标穿透 + 导入文件对话框",
+  "description": "宠物/设置/聊天窗口能力：默认核心权限 + 拖拽窗口 + 切换鼠标穿透 + 导入文件对话框",
   "windows": [
     "pet",
-    "settings"
+    "settings",
+    "chat"
   ],
   "permissions": [
     "core:default",

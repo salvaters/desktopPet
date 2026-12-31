@@ -1,22 +1,12 @@
 /**
- * HUD：徽章行（工作作息 / AI 用量 / 插件通知 / 番茄钟）+ 对话面板。
- * 徽章与面板都是 DOM（z-index 高于 PIXI canvas）；面板打开时窗口向上扩展、
- * 徽章被遮挡的部分收纳进面板状态行。
- *
- * 徽章/监听器在模块加载时就绪（与原 main.ts 顶层执行顺序一致），
- * 只有对话面板需要 main 注入窗口交互回调，由 initHud 创建并返回 ChatApi。
+ * HUD：徽章行（工作作息 / AI 用量 / 插件通知 / 番茄钟）+ 底部工具条。
+ * 徽章与工具条都是 DOM（z-index 高于 PIXI canvas）。
+ * AI 聊天是独立窗口，不参与本窗口布局。
  */
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { cfg, type QuotaInfo } from './config'
 import { initChat, type ChatApi } from './chat'
-
-export interface HudDeps {
-  /** 面板位于模型包围盒之外，打开期间需要窗口强制可交互（否则穿透吃不到点击） */
-  setInteractive: (interactive: boolean) => void
-  /** 面板开/关：主窗口据此向上扩展/收回空间（先扩展再显示面板） */
-  onOpenChange: (open: boolean) => void
-}
 
 // ---------- 徽章行 ----------
 
@@ -41,46 +31,10 @@ pluginBadge.style.cssText =
 hudEl.append(workBadge, aiBadge, pluginBadge, pomoBadge)
 document.body.appendChild(hudEl)
 
-// ---------- 对话面板（Claude） ----------
+// ---------- 底部工具条（AI 聊天等） ----------
 
-const hudBadges = [workBadge, aiBadge, pluginBadge, pomoBadge]
-const badgeDisplayCache = new Map<HTMLElement, string>()
-
-/** 徽章在面板打开时收纳进面板状态行（原位置会被面板遮挡） */
-function setBadgesVisible(visible: boolean): void {
-  for (const b of hudBadges) {
-    if (visible) {
-      b.style.display = badgeDisplayCache.get(b) ?? ''
-      badgeDisplayCache.delete(b)
-    } else {
-      badgeDisplayCache.set(b, b.style.display)
-      b.style.display = 'none'
-    }
-  }
-}
-
-/** HUD 徽章摘要（工作倒计时 + AI 用量），面板状态行用；无内容返回 null */
-function getStatusText(): string | null {
-  // 徽章被面板临时隐藏时，真实可见性以暂存的 display 为准（当前 style 已被置为 none）
-  const isVisible = (b: HTMLElement): boolean =>
-    badgeDisplayCache.has(b)
-      ? (badgeDisplayCache.get(b) ?? 'none') !== 'none'
-      : b.style.display !== 'none'
-  const parts: string[] = []
-  if (isVisible(workBadge) && workBadge.textContent) parts.push(workBadge.textContent)
-  if (isVisible(aiBadge) && aiBadge.textContent) parts.push(aiBadge.textContent)
-  return parts.length > 0 ? parts.join('　') : null
-}
-
-export function initHud(deps: HudDeps): ChatApi {
-  return initChat({
-    language: () => cfg.language,
-    petName: () => cfg.petName,
-    setInteractive: deps.setInteractive,
-    onOpenChange: deps.onOpenChange,
-    setBadgesVisible,
-    getStatusText,
-  })
+export function initHud(): ChatApi {
+  return initChat()
 }
 
 // ---------- 番茄钟徽章 ----------
