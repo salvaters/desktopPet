@@ -259,15 +259,8 @@ fn main() {
                     _ => {}
                 });
             if let Some(icon) = app.default_window_icon().cloned() {
-                #[cfg(target_os = "macos")]
-                {
-                    // 菜单栏图标按模板渲染（自动适配深浅色主题）
-                    tray = tray.icon_templated(icon);
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    tray = tray.icon(icon);
-                }
+                // 彩色图标直接渲染；不用 icon_templated（模板模式只取 alpha，圆角方形图标会糊成实心色块）
+                tray = tray.icon(icon);
             }
             let tray_icon = tray.build(app)?;
             if !active_cfg.pet_name.trim().is_empty() {
