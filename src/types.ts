@@ -15,7 +15,7 @@ export interface AppConfig {
   soundVolume: number
   pomodoroWorkMin: number
   pomodoroBreakMin: number
-  language: string
+  language: string // 已废弃（仅中文），保留字段兼容旧配置文件
   gamepadEnabled: boolean
   workEnabled: boolean
   workStart: string

@@ -184,21 +184,6 @@ pub fn set_config(
         }
     })?;
 
-    // 语言切换 → 重建托盘菜单文案
-    if let Some(v) = &patch.language {
-        let lang = v.clone();
-        if let Some(state) = app.try_state::<crate::TrayState>() {
-            let guard = state.0.lock().unwrap();
-            if let Some(tray) = guard.as_ref() {
-                match crate::build_menu(&app, &lang) {
-                    Ok(menu) => {
-                        let _ = tray.set_menu(Some(menu));
-                    }
-                    Err(e) => log::warn!("[tray] 语言菜单重建失败: {e}"),
-                }
-            }
-        }
-    }
     // 立即应用窗口侧效果
     if let Some(v) = patch.always_on_top {
         crate::overlay::apply_always_on_top(&app, v);

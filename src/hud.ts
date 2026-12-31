@@ -91,31 +91,20 @@ listen<{ phase: string; remaining?: number }>('pet:pomodoro', ({ payload }) => {
     pomoBadge.style.display = 'none'
     return
   }
-  pomoBadge.textContent = `${
-    cfg.language === 'en-US'
-      ? payload.phase === 'work'
-        ? 'Focus'
-        : 'Break'
-      : payload.phase === 'work'
-        ? '专注'
-        : '休息'
-  } ${fmtSecs(payload.remaining!)}`
+  pomoBadge.textContent = `${payload.phase === 'work' ? '专注' : '休息'} ${fmtSecs(payload.remaining!)}`
   pomoBadge.style.display = 'block'
 })
 
 // ---------- 插件 HUD 通知（文案 key → 前端 i18n） ----------
 
-const PLUGIN_HUD_TEXT: Record<string, Record<string, string>> = {
-  takeBreak: {
-    'zh-CN': '该休息一下啦，喝口水吧 ~',
-    'en-US': 'Time for a break — hydrate!',
-  },
+const PLUGIN_HUD_TEXT: Record<string, string> = {
+  takeBreak: '该休息一下啦，喝口水吧 ~',
 }
 let pluginHideTimer = 0
 function showNotice(text: string, durationMs = 12000, prefix?: string): void {
   // 默认带桌宠昵称前缀：如「小喵：上班啦！…」；调用方可覆盖（如微信提醒用「微信：」）
   const name = prefix ?? (cfg.petName ?? '').trim()
-  pluginBadge.textContent = name ? `${name}${cfg.language === 'en-US' ? ': ' : '：'}${text}` : text
+  pluginBadge.textContent = name ? `${name}：${text}` : text
   pluginBadge.style.display = 'block'
   window.clearTimeout(pluginHideTimer)
   pluginHideTimer = window.setTimeout(() => {
@@ -124,18 +113,17 @@ function showNotice(text: string, durationMs = 12000, prefix?: string): void {
 }
 listen<{ textKey: string; durationMs?: number }>('pet:plugin-hud', ({ payload }) => {
   showNotice(
-    PLUGIN_HUD_TEXT[payload.textKey]?.[cfg.language] ?? payload.textKey,
+    PLUGIN_HUD_TEXT[payload.textKey] ?? payload.textKey,
     payload.durationMs ?? 15000,
   )
 })
 
 // 微信消息提醒（系统通知监听）
 listen<{ title: string; body: string }>('pet:wechat', ({ payload }) => {
-  const zh = cfg.language !== 'en-US'
   const title = (payload.title ?? '').trim()
   const body = (payload.body ?? '').trim()
-  const text = [title, body].filter(Boolean).join(zh ? '：' : ': ')
-  if (text) showNotice(`💬 ${text}`, 15000, zh ? '微信' : 'WeChat')
+  const text = [title, body].filter(Boolean).join('：')
+  if (text) showNotice(`💬 ${text}`, 15000, '微信')
 })
 
 // ---------- 上下班作息（工作时段提醒 / 状态徽章 / 提前下班） ----------
@@ -157,15 +145,12 @@ function parseHm(v: string): number | null {
 }
 
 function fmtRemain(mins: number): string {
-  const zh = cfg.language !== 'en-US'
   const h = Math.floor(mins / 60)
   const m = mins % 60
-  if (zh) return h > 0 ? `${h}小时${m}分` : `${m}分`
-  return h > 0 ? `${h}h ${m}m` : `${m}m`
+  return h > 0 ? `${h}小时${m}分` : `${m}分`
 }
 
 export function updateWorkSchedule(now: Date): void {
-  const zh = cfg.language !== 'en-US'
   const start = parseHm(cfg.workStart)
   const end = parseHm(cfg.workEnd)
   if (!cfg.workEnabled || start === null || end === null || start >= end) {
@@ -186,53 +171,44 @@ export function updateWorkSchedule(now: Date): void {
   }
   const day = ((now.getDay() + 6) % 7) + 1 // 1=周一 … 7=周日
   if (!cfg.workDays.includes(day)) {
-    setBadge(zh ? '今日休息日' : 'Day off')
+    setBadge('今日休息日')
     return
   }
   if (localStorage.getItem(WORK_EARLY_OFF_KEY) === date) {
-    setBadge(zh ? '已提前下班' : 'Left early')
+    setBadge('已提前下班')
     return
   }
   const t = now.getHours() * 60 + now.getMinutes()
   const early = cfg.workRemindEarlyMin
   if (t < start) {
-    setBadge((zh ? '距上班 ' : 'Work in ') + fmtRemain(start - t))
+    setBadge(`距上班 ${fmtRemain(start - t)}`)
     if (early > 0 && t >= start - early && markOnce('soon-start')) {
-      showNotice(
-        zh
-          ? `还有 ${start - t} 分钟上班，准备开工啦`
-          : `${start - t} min until work starts`,
-      )
+      showNotice(`还有 ${start - t} 分钟上班，准备开工啦`)
     }
   } else if (t < end) {
-    setBadge((zh ? '工作中 · 距下班 ' : 'Working · ends in ') + fmtRemain(end - t))
+    setBadge(`工作中 · 距下班 ${fmtRemain(end - t)}`)
     if (markOnce('start')) {
-      showNotice(zh ? '上班啦！今天也加油 ☕' : 'Work time — let’s go ☕')
+      showNotice('上班啦！今天也加油 ☕')
     }
     if (early > 0 && t >= end - early && markOnce('soon-end')) {
-      showNotice(
-        zh
-          ? `还有 ${end - t} 分钟下班，准备收尾`
-          : `${end - t} min until work ends`,
-      )
+      showNotice(`还有 ${end - t} 分钟下班，准备收尾`)
     }
   } else {
-    setBadge(zh ? '已下班' : 'Off work')
+    setBadge('已下班')
     if (markOnce('end')) {
-      showNotice(zh ? '下班啦！好好休息 🎉' : 'Work’s done — enjoy your evening 🎉')
+      showNotice('下班啦！好好休息 🎉')
     }
   }
 }
 
 listen<{ action: string }>('pet:work-action', ({ payload }) => {
   const date = workTodayKey()
-  const zh = cfg.language !== 'en-US'
   if (payload.action === 'early-off') {
     localStorage.setItem(WORK_EARLY_OFF_KEY, date)
-    showNotice(zh ? '已提前下班，今天辛苦啦 ~' : 'Left work early — rest well!')
+    showNotice('已提前下班，今天辛苦啦 ~')
   } else if (payload.action === 'resume') {
     localStorage.removeItem(WORK_EARLY_OFF_KEY)
-    showNotice(zh ? '已恢复上下班作息' : 'Today’s schedule resumed')
+    showNotice('已恢复上下班作息')
   }
   updateWorkSchedule(new Date())
 })
@@ -244,25 +220,19 @@ setInterval(() => updateWorkSchedule(new Date()), 1000)
 const AI_QUOTA_REFRESH_MS = 5 * 60 * 1000
 
 function fmtCountdown(secs: number): string {
-  const zh = cfg.language !== 'en-US'
   const h = Math.floor(secs / 3600)
   const m = Math.floor((secs % 3600) / 60)
-  if (h > 0) return zh ? `${h}小时${m}分` : `${h}h${m}m`
-  return zh ? `${Math.max(1, m)}分` : `${Math.max(1, m)}m`
+  if (h > 0) return `${h}小时${m}分`
+  return `${Math.max(1, m)}分`
 }
 
 function renderAiQuota(q: QuotaInfo): void {
-  const zh = cfg.language !== 'en-US'
   const remain = Math.round((1 - q.fiveHourUsedRatio) * 100)
-  aiBadge.textContent = zh
-    ? `⚡ 5h窗余${remain}% · ${fmtCountdown(q.fiveHourResetInSecs)}重置`
-    : `⚡ 5h left ${remain}% · resets ${fmtCountdown(q.fiveHourResetInSecs)}`
+  aiBadge.textContent = `⚡ 5h窗余${remain}% · ${fmtCountdown(q.fiveHourResetInSecs)}重置`
   // 余量告急时橙色警示
   aiBadge.style.color = remain <= 20 ? '#ff9f43' : '#7ee787'
   const days = Math.floor(q.monthResetInSecs / 86400)
-  aiBadge.title = zh
-    ? `月度总量已用 ${Math.round(q.monthUsedRatio * 100)}%（${Math.max(1, days)} 天后重置）· 点击刷新`
-    : `Month total ${Math.round(q.monthUsedRatio * 100)}% used (resets in ${Math.max(1, days)}d) · click to refresh`
+  aiBadge.title = `月度总量已用 ${Math.round(q.monthUsedRatio * 100)}%（${Math.max(1, days)} 天后重置）· 点击刷新`
   aiBadge.style.display = 'block'
 }
 
@@ -278,7 +248,7 @@ export async function refreshAiQuota(): Promise<void> {
     // 查询失败（非 Kimi 代理/网络问题）降级显示，不打扰
     aiBadge.textContent = '⚡ --'
     aiBadge.style.color = '#fff'
-    aiBadge.title = cfg.language !== 'en-US' ? '用量查询不可用（仅支持 Kimi For Coding）' : 'Quota unavailable (Kimi For Coding only)'
+    aiBadge.title = '用量查询不可用（仅支持 Kimi For Coding）'
     aiBadge.style.display = 'block'
   }
 }

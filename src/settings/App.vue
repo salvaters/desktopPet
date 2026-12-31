@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, emit } from '@tauri-apps/api/event'
 import { attachConsole } from '@tauri-apps/plugin-log'
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart'
-import { MESSAGES, type Lang } from './i18n'
+import { TEXT } from './i18n'
 import { useModelGroups } from './useModelGroups'
 import { useUpdateCheck } from './useUpdateCheck'
 import ModelCard from './ModelCard.vue'
@@ -17,7 +17,7 @@ const config = ref<AppConfig | null>(null)
 const message = ref('')
 
 // ---------- i18n ----------
-const t = computed(() => MESSAGES[(config.value?.language as Lang) ?? 'zh-CN'])
+const t = computed(() => TEXT)
 
 // ---------- 模型分组（composable）----------
 const { modelGroups, selectedVariant, groupActive, selOf } = useModelGroups(
@@ -107,13 +107,13 @@ async function toggleAutoStart(on: boolean) {
 const plugins = ref<PluginInfo[]>([])
 const typingCount = ref(0)
 
-const PLUGIN_NAMES: Record<string, Record<string, string>> = {
-  'typing-stats': { 'zh-CN': '会话按键统计', 'en-US': 'Session typing stats' },
-  'hourly-reminder': { 'zh-CN': '久坐提醒（每 45 分钟）', 'en-US': 'Break reminder (every 45 min)' },
+const PLUGIN_NAMES: Record<string, string> = {
+  'typing-stats': '会话按键统计',
+  'hourly-reminder': '久坐提醒（每 45 分钟）',
 }
 
 function pluginName(id: string): string {
-  return PLUGIN_NAMES[id]?.[config.value?.language ?? 'zh-CN'] ?? id
+  return PLUGIN_NAMES[id] ?? id
 }
 
 async function togglePlugin(id: string, enabled: boolean) {
@@ -198,10 +198,6 @@ async function openWechatSettings() {
 const { appVersion, updateStatus, checking, checkUpdate } = useUpdateCheck(t)
 
 // ---------- 下拉/滑块选项 ----------
-const langItems = [
-  { label: '简体中文', value: 'zh-CN' },
-  { label: 'English', value: 'en-US' },
-]
 const hoverDelayItems = computed(() => [
   { label: t.value.sec3, value: 3 },
   { label: t.value.sec10, value: 10 },
@@ -268,12 +264,6 @@ onMounted(() => {
             {{ t[tab.key] }}
           </button>
         </nav>
-        <USelect
-          :model-value="config?.language ?? 'zh-CN'"
-          :items="langItems"
-          class="lang"
-          @update:model-value="patch({ language: String($event) })"
-        />
       </aside>
 
       <main class="content">
@@ -525,15 +515,6 @@ onMounted(() => {
         <!-- 通用 -->
         <section v-show="activeTab === 'general'">
           <h2>{{ t.tabGeneral }}</h2>
-          <div class="row" v-if="config">
-            <label>{{ t.language }}</label>
-            <USelect
-              :model-value="config?.language ?? 'zh-CN'"
-              :items="langItems"
-              class="w-40"
-              @update:model-value="patch({ language: String($event) })"
-            />
-          </div>
           <div class="row">
             <label>{{ t.autoStart }}</label>
             <USwitch
@@ -611,9 +592,6 @@ onMounted(() => {
 .tab.active {
   background: #4c8bf5;
   color: #fff;
-}
-.lang {
-  margin: 0 4px;
 }
 .content {
   flex: 1;

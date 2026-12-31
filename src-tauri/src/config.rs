@@ -40,7 +40,7 @@ pub struct AppConfig {
     /// 番茄钟参数（分钟）
     pub pomodoro_work_min: u32,
     pub pomodoro_break_min: u32,
-    /// 界面语言："zh-CN" | "en-US"
+    /// 已废弃（仅中文），保留字段兼容旧配置文件
     pub language: String,
     /// 手柄输入
     pub gamepad_enabled: bool,

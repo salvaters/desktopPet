@@ -43,19 +43,14 @@ fn mac_single_instance_guard() {
 #[cfg(not(target_os = "macos"))]
 fn mac_single_instance_guard() {}
 
-/// 托盘图标句柄（语言切换时用 set_menu 换菜单文案）
+/// 托盘图标句柄
 struct TrayState(Mutex<Option<TrayIcon>>);
 
-fn build_menu(app: &AppHandle, lang: &str) -> tauri::Result<Menu<tauri::Wry>> {
-    let (s_settings, s_show, s_hide, s_quit) = if lang == "en-US" {
-        ("Settings…", "Show Pet", "Hide Pet", "Quit")
-    } else {
-        ("设置…", "显示宠物", "隐藏宠物", "退出")
-    };
-    let settings_i = MenuItem::with_id(app, "settings", s_settings, true, None::<&str>)?;
-    let show_i = MenuItem::with_id(app, "show", s_show, true, None::<&str>)?;
-    let hide_i = MenuItem::with_id(app, "hide", s_hide, true, None::<&str>)?;
-    let quit_i = MenuItem::with_id(app, "quit", s_quit, true, None::<&str>)?;
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let settings_i = MenuItem::with_id(app, "settings", "设置…", true, None::<&str>)?;
+    let show_i = MenuItem::with_id(app, "show", "显示宠物", true, None::<&str>)?;
+    let hide_i = MenuItem::with_id(app, "hide", "隐藏宠物", true, None::<&str>)?;
+    let quit_i = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
     Menu::with_items(app, &[&settings_i, &show_i, &hide_i, &quit_i])
 }
 
@@ -241,7 +236,7 @@ fn main() {
 
             // ---- 托盘 / 菜单栏 ----
             let _ = app.manage(TrayState(Mutex::new(None)));
-            let menu = build_menu(handle, &active_cfg.language)?;
+            let menu = build_menu(handle)?;
 
             let mut tray = TrayIconBuilder::with_id("pet-tray")
                 .tooltip("Desktop Pet")
