@@ -1,5 +1,5 @@
 /**
- * 桌宠对话面板：模型底部居中的圆形 sparkles 按钮唤起。
+ * 桌宠对话面板：窗口左下角工具条里的 sparkles 圆形按钮唤起。
  * 布局约定：打开时窗口向上扩展 CHAT_ZONE_H 像素（main.ts 的 fit() 负责），
  * 面板占据扩展出的顶部区域，与底部模型互不遮挡。
  * 样式：毛玻璃深色面板；用户渐变气泡 / 宠物白底气泡。
@@ -49,17 +49,21 @@ export function initChat(deps: ChatDeps): ChatApi {
   let sending = false
   let statusTimer = 0
 
-  // ---- AI 聊天按钮（模型底部居中悬浮，sparkles 图标） ----
+  // ---- 底部工具条（窗口左下角，横向排列；后续新按钮直接 append 进容器） ----
+  const toolbar = document.createElement('div')
+  toolbar.style.cssText =
+    'position:fixed;left:6px;bottom:2px;z-index:500;display:flex;gap:6px;pointer-events:none'
+  // AI 聊天按钮（sparkles 图标）
   const btn = document.createElement('div')
   btn.title = 'AI 聊天'
   btn.innerHTML =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>'
   btn.style.cssText =
-    'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:500;' +
     'width:26px;height:26px;display:flex;align-items:center;justify-content:center;' +
     'background:rgba(20,20,24,0.72);color:#fff;border-radius:999px;cursor:pointer;' +
     'pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,0.25);transition:background 0.15s'
-  document.body.appendChild(btn)
+  toolbar.appendChild(btn)
+  document.body.appendChild(toolbar)
 
   // ---- 面板 ----
   const panel = document.createElement('div')
@@ -242,13 +246,14 @@ export function initChat(deps: ChatDeps): ChatApi {
     }
   })
 
-  // 穿透窗口上，按钮/面板区域本身要视为"可交互"（模型 hitTest 覆盖不到这里）
+  // 穿透窗口上，工具条/面板区域本身要视为"可交互"（模型 hitTest 覆盖不到这里）。
+  // 判定用整个工具条容器：之后追加的按钮自动获得悬停可交互 + 拖拽豁免。
   const inRect = (el: HTMLElement, x: number, y: number): boolean => {
     const r = el.getBoundingClientRect()
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
   }
   return {
     isHovering: (x, y) =>
-      inRect(btn, x, y) || (panel.style.display !== 'none' && inRect(panel, x, y)),
+      inRect(toolbar, x, y) || (panel.style.display !== 'none' && inRect(panel, x, y)),
   }
 }
