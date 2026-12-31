@@ -7,7 +7,6 @@ export const TEXT = {
     removeFail: '删除失败：',
     inUse: '使用中',
     paramDriven: '参数驱动',
-    builtinSuffix: '（内置示例）',
     use: '启用',
     remove: '删除',
     importModel: '导入模型 zip',

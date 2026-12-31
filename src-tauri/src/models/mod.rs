@@ -121,7 +121,7 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
 pub fn list(app: &AppHandle, active_id: &str) -> Vec<ModelInfo> {
     let mut out = vec![ModelInfo {
         id: "builtin:hiyori".into(),
-        name: "Hiyori（内置示例）".into(),
+        name: "Hiyori".into(),
         kind: "builtin".into(),
         active: active_id == "builtin:hiyori",
         cover: None,
