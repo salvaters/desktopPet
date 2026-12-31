@@ -220,6 +220,8 @@ interface AppConfig {
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
+  soundEnabled: boolean
+  soundVolume: number
   pomodoroWorkMin: number
   pomodoroBreakMin: number
   language: string

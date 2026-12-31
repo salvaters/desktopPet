@@ -12,6 +12,8 @@ export interface AppConfig {
   hoverHide: boolean
   hoverHideDelaySecs: number
   holdModifier: string
+  soundEnabled: boolean
+  soundVolume: number
   pomodoroWorkMin: number
   pomodoroBreakMin: number
   language: string
@@ -52,6 +54,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   hoverHide: false,
   hoverHideDelaySecs: 10,
   holdModifier: 'ShiftLeft',
+  soundEnabled: false,
+  soundVolume: 0.6,
   pomodoroWorkMin: 25,
   pomodoroBreakMin: 5,
   language: 'zh-CN',
