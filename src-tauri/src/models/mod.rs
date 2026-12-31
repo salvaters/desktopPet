@@ -62,11 +62,26 @@ pub fn models_dir(app: &AppHandle) -> Option<PathBuf> {
 
 /// 首次运行：把安装包内置的模型释放到本地模型目录（已存在的不覆盖）。
 /// 返回新释放的模型数量。
+///
+/// 只释放一次：.seeded 标记存在即跳过——否则用户删掉的模型每次启动都会被
+/// 重新释放回来（开发时 target/debug/models 残留快照会放大这个问题）。
 pub fn seed_bundled_models(app: &AppHandle) -> usize {
-    let Some(src_root) = bundled_models_dir(app) else {
+    let Some(dest_root) = models_dir(app) else {
         return 0;
     };
-    let Some(dest_root) = models_dir(app) else {
+    let marker = dest_root.join(".seeded");
+    if marker.exists() {
+        return 0; // 已释放过：尊重用户后续的删除
+    }
+    // 模型目录已有内容（老用户升级 / 用户自己导入过）→ 视为已释放，只补标记
+    let non_empty = std::fs::read_dir(&dest_root)
+        .map(|mut d| d.next().is_some())
+        .unwrap_or(false);
+    if non_empty {
+        let _ = std::fs::write(&marker, b"");
+        return 0;
+    }
+    let Some(src_root) = bundled_models_dir(app) else {
         return 0;
     };
     if std::fs::create_dir_all(&dest_root).is_err() {
@@ -96,6 +111,7 @@ pub fn seed_bundled_models(app: &AppHandle) -> usize {
             let _ = std::fs::remove_dir_all(&tmp);
         }
     }
+    let _ = std::fs::write(&marker, b"");
     copied
 }
 
