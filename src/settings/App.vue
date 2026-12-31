@@ -53,13 +53,26 @@ async function activate(id: string) {
   }
 }
 
-async function remove(id: string) {
-  if (!window.confirm(`${t.value.remove}: ${id}?`)) return
+// 删除改用应用内确认弹窗（原生 confirm 是英文通用对话框，观感差）
+const removeOpen = ref(false)
+const removeTarget = ref('')
+const removing = ref(false)
+
+function remove(id: string) {
+  removeTarget.value = id
+  removeOpen.value = true
+}
+
+async function confirmRemove() {
+  removing.value = true
   try {
-    await invoke('delete_model', { id })
+    await invoke('delete_model', { id: removeTarget.value })
+    removeOpen.value = false
     await refresh()
   } catch (e) {
     message.value = `${t.value.removeFail}${e}`
+  } finally {
+    removing.value = false
   }
 }
 
@@ -534,6 +547,23 @@ onMounted(() => {
         </section>
       </main>
     </div>
+
+    <!-- 删除模型确认弹窗 -->
+    <UModal v-model:open="removeOpen" :title="t.removeTitle">
+      <template #body>
+        <p class="remove-desc">{{ t.removeConfirm(removeTarget) }}</p>
+      </template>
+      <template #footer>
+        <div class="remove-footer">
+          <UButton color="neutral" variant="subtle" @click="removeOpen = false">
+            {{ t.cancel }}
+          </UButton>
+          <UButton color="error" icon="i-lucide-trash-2" :loading="removing" @click="confirmRemove">
+            {{ t.removeConfirmBtn }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </UApp>
 </template>
 
@@ -629,6 +659,18 @@ section {
   color: #2b6cd9;
   font-size: 13px;
   margin-left: 8px;
+}
+/* 删除确认弹窗 */
+.remove-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #5a5b61;
+  word-break: break-all;
+}
+.remove-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .model-list {
   list-style: none;

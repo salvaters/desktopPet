@@ -12,9 +12,6 @@
     "autostart:default",
     "log:default",
     "updater:default",
-    "core:window:allow-current-monitor",
-    "dialog:allow-confirm",
-    "dialog:allow-message",
-    "dialog:allow-ask"
+    "core:window:allow-current-monitor"
   ]
 }
