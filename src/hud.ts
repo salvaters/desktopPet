@@ -161,6 +161,12 @@ function fmtRemain(mins: number): string {
   return h > 0 ? `${h}小时${m}分` : `${m}分`
 }
 
+/** 打字中优先级最高的临时状态：最后一次按键 +2s 内徽章显示「输入中」 */
+let typingUntil = 0
+listen<{ key: string }>('pet:key', () => {
+  typingUntil = Date.now() + 2000
+})
+
 export function updateWorkSchedule(now: Date): void {
   const start = parseHm(cfg.workStart)
   const end = parseHm(cfg.workEnd)
@@ -179,6 +185,11 @@ export function updateWorkSchedule(now: Date): void {
   const setBadge = (text: string): void => {
     workBadge.textContent = text
     workBadge.style.display = 'block'
+  }
+  // 打字中：覆盖一切作息文案（1s 刷新 tick 自动进出此状态）
+  if (Date.now() < typingUntil) {
+    setBadge('⌨️ 输入中')
+    return
   }
   const day = ((now.getDay() + 6) % 7) + 1 // 1=周一 … 7=周日
   if (!cfg.workDays.includes(day)) {
@@ -205,7 +216,7 @@ export function updateWorkSchedule(now: Date): void {
       showNotice(`还有 ${end - t} 分钟下班，准备收尾`)
     }
   } else {
-    setBadge('已下班')
+    setBadge('休息中')
     if (markOnce('end')) {
       showNotice('下班啦！好好休息 🎉')
     }
