@@ -274,6 +274,15 @@ function groupActive(g: ModelGroup): ModelVariant | undefined {
 function groupCover(g: ModelGroup): ModelInfo {
   return (groupActive(g) ?? g.variants[0]).m
 }
+// 多模式卡片里下拉框的选中项（仅选择，不直接激活；启用/删除对选中项生效）
+const selectedVariant = ref<Record<string, string>>({})
+function selOf(g: ModelGroup): string {
+  const sid = selectedVariant.value[g.base]
+  return g.variants.some((v) => v.m.id === sid) ? sid : groupCover(g).id
+}
+function variantOf(g: ModelGroup, id: string): ModelVariant | undefined {
+  return g.variants.find((v) => v.m.id === id)
+}
 
 // ---------- 标签页 ----------
 const TABS = [
@@ -568,17 +577,17 @@ onMounted(() => {
               <div v-if="g.variants.length > 1" class="variants">
                 <select
                   class="variant-select"
-                  :value="groupCover(g).id"
-                  @change="activate(($event.target as HTMLSelectElement).value)"
+                  :value="selOf(g)"
+                  @change="selectedVariant[g.base] = ($event.target as HTMLSelectElement).value"
                 >
                   <option v-for="v in g.variants" :key="v.m.id" :value="v.m.id">
-                    {{ v.mode || v.m.name }}
+                    {{ v.mode || v.m.name }}{{ v.m.active ? `（${t.inUse}）` : '' }}
                   </option>
                 </select>
                 <button
-                  v-if="groupCover(g).kind === 'installed'"
+                  v-if="variantOf(g, selOf(g))?.m.kind === 'installed'"
                   class="danger sm"
-                  @click="remove(groupCover(g).id)"
+                  @click="remove(selOf(g))"
                 >
                   {{ t.remove }}
                 </button>
@@ -586,7 +595,11 @@ onMounted(() => {
               <div class="id">{{ groupCover(g).id }}</div>
             </div>
             <div class="actions">
-              <button v-if="!groupActive(g)" class="primary" @click="activate(g.variants[0].m.id)">
+              <button
+                v-if="groupActive(g)?.m.id !== selOf(g)"
+                class="primary"
+                @click="activate(selOf(g))"
+              >
                 {{ t.use }}
               </button>
               <button
