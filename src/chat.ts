@@ -52,7 +52,7 @@ export function initChat(deps: ChatDeps): ChatApi {
   // ---- 底部工具条（窗口左下角，横向排列；后续新按钮直接 append 进容器） ----
   const toolbar = document.createElement('div')
   toolbar.style.cssText =
-    'position:fixed;left:6px;bottom:2px;z-index:500;display:flex;gap:6px;pointer-events:none'
+    'position:fixed;left:6px;bottom:8px;z-index:500;display:flex;gap:6px;pointer-events:none'
   // AI 聊天按钮（sparkles 图标）
   const btn = document.createElement('div')
   btn.title = 'AI 聊天'

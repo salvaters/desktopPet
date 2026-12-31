@@ -102,26 +102,39 @@ export function createLayout(deps: LayoutDeps) {
     deps.realignBackground(m)
   }
 
+  /** 包围盒与缩放按模型实例缓存：眨眼/呼吸会改变可见 drawable，
+   *  每次 fit() 重算会让窗口尺寸抖动 ±1~2px，聊天开合时底边锚定被放大成可见偏移 */
+  let cacheFor: Live2DModel | null = null
+  let cachedS = 1
+
   function fit(): void {
     const m = deps.getModel()
     if (!m) return
-    m.scale.set(1)
-    computeContentBox(m)
-    const b = contentBounds(m)
-    fitBox.minX = b.minX
-    fitBox.minY = b.minY
-    fitBox.maxX = b.maxX
-    fitBox.maxY = b.maxY
-    const bw = Math.max(1, b.maxX - b.minX)
-    const bh = Math.max(1, b.maxY - b.minY)
-    const s = Math.min((DESIGN_H * FIT_RATIO) / bh, (DESIGN_W * 0.98) / bw)
+    if (m !== cacheFor) {
+      m.scale.set(1)
+      computeContentBox(m)
+      const b = contentBounds(m)
+      fitBox.minX = b.minX
+      fitBox.minY = b.minY
+      fitBox.maxX = b.maxX
+      fitBox.maxY = b.maxY
+      const bw = Math.max(1, b.maxX - b.minX)
+      const bh = Math.max(1, b.maxY - b.minY)
+      cachedS = Math.min((DESIGN_H * FIT_RATIO) / bh, (DESIGN_W * 0.98) / bw)
+      cacheFor = m
+    }
+    const s = cachedS
     m.scale.set(s)
     layout()
     // 窗口随模型缩放：收紧到刚好的尺寸（底边中点锚定，宠物视觉位置不动）。
     // 聊天打开时额外向上扩展 CHAT_ZONE_H 给对话面板专用区域，并保证面板最小宽度。
     const chatOpen = deps.isChatOpen()
     const chatExtra = chatOpen ? CHAT_ZONE_H : 0
-    const w = Math.max(chatOpen ? 264 : 140, Math.ceil(bw * s + WINDOW_PAD_X))
+    const bw = Math.max(1, fitBox.maxX - fitBox.minX)
+    const bh = Math.max(1, fitBox.maxY - fitBox.minY)
+    let w = Math.max(chatOpen ? 264 : 140, Math.ceil(bw * s + WINDOW_PAD_X))
+    // 偶数宽度：fit_window 水平居中锚定要除以 2，奇数宽度会产生 0.5px 亚像素漂移
+    if (w % 2 !== 0) w += 1
     const h = Math.max(140, Math.ceil(bh * s + HUD_PAD + WINDOW_PAD_BOTTOM + chatExtra))
     if (Math.abs(window.innerWidth - w) > 1 || Math.abs(window.innerHeight - h) > 1) {
       void invoke('fit_window', { width: w, height: h }).catch(() => {})
