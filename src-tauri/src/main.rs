@@ -258,8 +258,10 @@ fn main() {
                     "quit" => app.exit(0),
                     _ => {}
                 });
-            if let Some(icon) = app.default_window_icon().cloned() {
-                // 彩色图标直接渲染；不用 icon_templated（模板模式只取 alpha，圆角方形图标会糊成实心色块）
+            // 托盘专用图标：带 11% 透明边距，避免在菜单栏里铺满；窗口/程序坞仍用完整图标
+            if let Ok(icon) =
+                tauri::image::Image::from_bytes(include_bytes!("../icons/tray-icon.png"))
+            {
                 tray = tray.icon(icon);
             }
             let tray_icon = tray.build(app)?;

@@ -4484,6 +4484,7 @@ dependencies = [
  "heck",
  "http",
  "http-range",
+ "image",
  "jni 0.21.1",
  "libc",
  "log",
