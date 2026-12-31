@@ -1,5 +1,8 @@
 /** 设置页文案（仅中文） */
 
+/** 导入目录名哈希后缀（-xxxxxxxx）：前台展示一律剥掉 */
+const stripHash = (s: string): string => s.replace(/-[0-9a-f]{8}$/i, '')
+
 export const TEXT = {
     title: '桌宠设置',
     models: '模型',
@@ -10,11 +13,11 @@ export const TEXT = {
     use: '启用',
     remove: '删除',
     removeTitle: '删除模型',
-    removeConfirm: (id: string) => `确定删除「${id}」吗？模型文件将从磁盘移除，此操作不可恢复。`,
+    removeConfirm: (id: string) => `确定删除「${stripHash(id)}」吗？模型文件将从磁盘移除，此操作不可恢复。`,
     cancel: '取消',
     removeConfirmBtn: '确认删除',
     importModel: '导入模型 zip',
-    importOk: (name: string) => `已导入：${name}，校准参数已随模型 id 自动生效`,
+    importOk: (name: string) => `已导入：${stripHash(name)}，校准参数已随模型 id 自动生效`,
     importFail: '导入失败：',
     modelStore: '模型商店 ↗',
     importHint: '在模型商店下载 zip 后直接导入，方向/手型/键帽等校准参数随模型 id 自动匹配',

@@ -36,6 +36,11 @@ function activeVariant(g: ModelGroup) {
 function coverModel(g: ModelGroup): ModelInfo {
   return (activeVariant(g) ?? g.variants[0]).m
 }
+
+/** 展示用 id：剥掉导入哈希后缀（-xxxxxxxx），前台不展示这串无意义数字 */
+function displayId(m: ModelInfo): string {
+  return m.id.replace(/-[0-9a-f]{8}$/i, '')
+}
 </script>
 
 <template>
@@ -64,7 +69,7 @@ function coverModel(g: ModelGroup): ModelInfo {
           @update:model-value="emit('select', String($event))"
         />
       </div>
-      <div class="id">{{ coverModel(g).id }}</div>
+      <div class="id">{{ displayId(coverModel(g)) }}</div>
     </div>
     <div class="actions">
       <UButton v-if="activeId !== selectedId" size="sm" @click="emit('activate', selectedId)">

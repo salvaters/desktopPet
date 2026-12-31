@@ -341,6 +341,17 @@ pub fn show_pet_menu(app: AppHandle, window: tauri::WebviewWindow) {
     let list = models::list(&app, &cfg.active_model);
     log::info!("[menu] show_pet_menu invoked ({} models)", list.len());
 
+    // 展示名剥掉导入哈希后缀（-xxxxxxxx）：菜单不展示这串无意义数字
+    fn strip_hash(name: &str) -> &str {
+        let b = name.as_bytes();
+        let n = b.len();
+        if n > 9 && b[n - 9] == b'-' && b[n - 8..].iter().all(|c| c.is_ascii_hexdigit()) {
+            &name[..n - 9]
+        } else {
+            name
+        }
+    }
+
     let mut model_items: Vec<CheckMenuItem<Wry>> = Vec::with_capacity(list.len());
     for m in &list {
         let label = if m.kind == "builtin" {
@@ -350,7 +361,7 @@ pub fn show_pet_menu(app: AppHandle, window: tauri::WebviewWindow) {
                 format!("{}（内置）", m.name)
             }
         } else {
-            m.name.clone()
+            strip_hash(&m.name).to_string()
         };
         // 参数顺序: (manager, id, text, enabled, checked, accelerator)
         if let Ok(item) = CheckMenuItem::with_id(
